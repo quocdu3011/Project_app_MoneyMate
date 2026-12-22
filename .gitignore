@@ -16,3 +16,5 @@ local.properties
 CLAUDE.md
 .idea/
 .vscode/
+/keystore.properties
+*.jks
