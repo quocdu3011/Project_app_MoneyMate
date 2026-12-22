@@ -88,6 +88,31 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Nhắc nhở" android:textStyle="bold" android:textSize="14sp"
+                android:textColor="@color/color_primary" android:layout_marginBottom="8dp" />
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp" app:cardCornerRadius="12dp"
+                app:cardBackgroundColor="@color/color_card_bg">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="8dp">
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_reminder" android:layout_width="match_parent"
+                        android:layout_height="48dp" android:paddingHorizontal="8dp"
+                        android:text="Nhắc ghi chép mỗi ngày" android:textColor="@color/color_on_surface" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_reminder_time"
+                        android:layout_width="match_parent" android:layout_height="48dp"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_margin="8dp" android:visibility="gone" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:paddingHorizontal="8dp" android:paddingBottom="8dp"
+                        android:text="Không nhắc nếu hôm nay bạn đã ghi. Máy ở chế độ tiết kiệm pin có thể nhắc trễ."
+                        android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="Tiền tệ" android:textStyle="bold" android:textSize="14sp"
                 android:textColor="@color/color_primary" android:layout_marginBottom="8dp" />
 

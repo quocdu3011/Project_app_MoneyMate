@@ -1,7 +1,10 @@
 package com.example.moneymate.presentation.screen.settings;
 
+import android.Manifest;
+import android.app.TimePickerDialog;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.biometric.BiometricManager;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -23,11 +27,14 @@ import com.example.moneymate.util.ThemeApplier;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
 @AndroidEntryPoint
 public class SettingsFragment extends Fragment {
+    private static final int DEFAULT_REMINDER = 20 * 60;
+
     private FragmentSettingsBinding binding;
     private SettingsViewModel viewModel;
 
@@ -38,6 +45,12 @@ public class SettingsFragment extends Fragment {
     private final ActivityResultLauncher<String[]> openBackup = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri != null) viewModel.restore(uri);
+            });
+
+    private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) viewModel.setReminder(DEFAULT_REMINDER);
+                else showNotificationsBlocked();
             });
 
     @Override
@@ -79,6 +92,12 @@ public class SettingsFragment extends Fragment {
         viewModel.getAppLockEnabled().observe(getViewLifecycleOwner(), enabled ->
             binding.switchAppLock.setChecked(enabled));
 
+        viewModel.getReminder().observe(getViewLifecycleOwner(), minutes -> {
+            binding.switchReminder.setChecked(minutes >= 0);
+            binding.btnReminderTime.setVisibility(minutes >= 0 ? View.VISIBLE : View.GONE);
+            binding.btnReminderTime.setText(String.format(Locale.ROOT, "Giờ nhắc: %02d:%02d", minutes / 60, minutes % 60));
+        });
+
         viewModel.getCurrency().observe(getViewLifecycleOwner(), currency -> {
             if (Constants.CURRENCY_USD.equals(currency)) binding.rgCurrency.check(binding.rbUsd.getId());
             else binding.rgCurrency.check(binding.rbVnd.getId());
@@ -113,6 +132,12 @@ public class SettingsFragment extends Fragment {
             }
             viewModel.setBiometricEnabled(checked);
         });
+        binding.switchReminder.setOnClickListener(v -> toggleReminder());
+        binding.btnReminderTime.setOnClickListener(v -> {
+            int minutes = viewModel.getReminder().getValue();
+            new TimePickerDialog(requireContext(), (picker, h, m) -> viewModel.setReminder(h * 60 + m),
+                    minutes / 60, minutes % 60, true).show();
+        });
         binding.btnBackup.setOnClickListener(v -> createBackup.launch("moneymate_" + LocalDate.now() + ".db"));
         binding.btnRestore.setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Khôi phục dữ liệu?")
@@ -129,6 +154,28 @@ public class SettingsFragment extends Fragment {
         binding.btnSetPin.setOnClickListener(v -> showPinDialog(false));
         binding.toolbar.setNavigationOnClickListener(v ->
             androidx.navigation.Navigation.findNavController(v).navigateUp());
+    }
+
+    private void toggleReminder() {
+        if (!binding.switchReminder.isChecked()) {
+            viewModel.setReminder(-1);
+            return;
+        }
+        if (NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()) {
+            viewModel.setReminder(DEFAULT_REMINDER);
+            return;
+        }
+        binding.switchReminder.setChecked(false); // chỉ bật khi thông báo thực sự hiện được
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        } else {
+            showNotificationsBlocked();
+        }
+    }
+
+    private void showNotificationsBlocked() {
+        Toast.makeText(requireContext(), "Hãy cho phép MoneyMate gửi thông báo trong cài đặt của máy",
+                Toast.LENGTH_LONG).show();
     }
 
     // Database cũ đã đóng, cần tiến trình mới để mở lại.

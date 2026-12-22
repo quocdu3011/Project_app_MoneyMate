@@ -9,6 +9,7 @@ import com.example.moneymate.data.mapper.TransactionMapper;
 import com.example.moneymate.domain.model.RecurringInfo;
 import com.example.moneymate.domain.model.RecurringTransaction;
 import com.example.moneymate.domain.model.Transaction;
+import com.example.moneymate.domain.model.enums.Frequency;
 import com.example.moneymate.domain.repository.RecurringTransactionRepository;
 import com.example.moneymate.util.DateUtils;
 
@@ -59,6 +60,19 @@ public class RecurringTransactionRepositoryImpl implements RecurringTransactionR
     }
 
     @Override
+    public Completable updateSchedule(RecurringInfo item, double amount, Frequency frequency, long next,
+                                      Long endDate) {
+        // Giữ ngày gốc khi chỉ đổi số tiền hoặc ngày kết thúc, để lịch ngày 31 đang ở 28/02 vẫn về 31/03.
+        boolean sameDates = frequency == item.frequency && next == item.nextOccurrence;
+        return Completable.fromAction(() -> {
+            if (dao.updateSchedule(item.id, amount, frequency, sameDates ? item.startDate : next, next, endDate,
+                    item.nextOccurrence) == 0) {
+                throw new IllegalStateException("Lịch vừa thay đổi, hãy mở lại để sửa");
+            }
+        });
+    }
+
+    @Override
     public Single<List<Transaction>> processDue(long until) {
         return Single.fromCallable(() ->
                 database.runInTransaction((Callable<List<Transaction>>) () -> createDue(until)));
@@ -72,6 +86,7 @@ public class RecurringTransactionRepositoryImpl implements RecurringTransactionR
             while (next <= until && (r.getEndDate() == null || next <= r.getEndDate())) {
                 Transaction t = TransactionMapper.toDomain(template);
                 t.setId(0);
+                if (r.getAmount() != null) t.setAmount(r.getAmount());
                 t.setDate(next);
                 t.setCreatedAt(DateUtils.now());
                 t.setUpdatedAt(DateUtils.now());

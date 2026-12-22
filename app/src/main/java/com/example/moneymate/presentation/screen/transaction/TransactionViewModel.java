@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.moneymate.data.local.preferences.UserPreferences;
 import com.example.moneymate.domain.BudgetAlert;
 import com.example.moneymate.domain.model.Account;
 import com.example.moneymate.domain.model.Category;
@@ -35,6 +36,7 @@ public class TransactionViewModel extends ViewModel {
     private final TransactionRepository transactionRepository;
     private final RecurringTransactionRepository recurringRepository;
     private final BudgetAlert budgetAlert;
+    private final UserPreferences preferences;
     private final CompositeDisposable disposables = new CompositeDisposable();
 
     private final MutableLiveData<List<Account>> accounts = new MutableLiveData<>();
@@ -50,10 +52,12 @@ public class TransactionViewModel extends ViewModel {
                                 AccountRepository accountRepository,
                                 CategoryRepository categoryRepository,
                                 RecurringTransactionRepository recurringRepository,
-                                BudgetAlert budgetAlert) {
+                                BudgetAlert budgetAlert,
+                                UserPreferences preferences) {
         this.transactionRepository = transactionRepository;
         this.recurringRepository = recurringRepository;
         this.budgetAlert = budgetAlert;
+        this.preferences = preferences;
         disposables.add(accountRepository.getAllAccounts()
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -81,6 +85,7 @@ public class TransactionViewModel extends ViewModel {
         }
         transaction.setCreatedAt(now);
         Completable save = transactionRepository.insert(transaction)
+                .doOnSuccess(id -> preferences.markEntryToday())
                 .flatMapCompletable(id -> repeat == null ? Completable.complete() : schedule(id, transaction, repeat));
         run(save.andThen(budgetAlert.check(transaction).onErrorComplete()
                 .map(alert -> "Đã lưu. " + alert).defaultIfEmpty("Đã lưu giao dịch")));

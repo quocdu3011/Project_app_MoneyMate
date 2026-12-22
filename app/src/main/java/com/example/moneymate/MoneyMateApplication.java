@@ -15,6 +15,7 @@ import com.example.moneymate.util.Constants;
 import com.example.moneymate.util.CurrencyFormatter;
 import com.example.moneymate.util.ThemeApplier;
 import com.example.moneymate.worker.RecurringTransactionWorker;
+import com.example.moneymate.worker.ReminderWorker;
 
 import java.util.concurrent.TimeUnit;
 
@@ -41,6 +42,7 @@ public class MoneyMateApplication extends Application implements Configuration.P
         CurrencyFormatter.setCurrency(preferences.getCurrency());
         seedDatabase();
         scheduleRecurringWork();
+        ReminderWorker.schedule(this, preferences.getReminderMinutes(), ExistingPeriodicWorkPolicy.KEEP);
     }
 
     private void seedDatabase() {

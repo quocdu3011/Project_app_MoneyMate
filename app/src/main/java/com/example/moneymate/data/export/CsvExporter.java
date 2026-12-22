@@ -6,7 +6,6 @@ import android.net.Uri;
 import com.example.moneymate.domain.model.Account;
 import com.example.moneymate.domain.model.Category;
 import com.example.moneymate.domain.model.Transaction;
-import com.example.moneymate.domain.model.enums.TransactionType;
 import com.example.moneymate.domain.repository.AccountRepository;
 import com.example.moneymate.domain.repository.CategoryRepository;
 import com.example.moneymate.domain.repository.TransactionRepository;
@@ -66,8 +65,7 @@ public class CsvExporter {
         for (Transaction t : list) {
             w.write(String.join(",",
                     DateUtils.formatDate(t.getDate()),
-                    t.getType() == TransactionType.INCOME ? "Thu nhập"
-                            : t.getType() == TransactionType.EXPENSE ? "Chi tiêu" : "Chuyển khoản",
+                    t.getType().label,
                     escape(categories.get(t.getCategoryId())),
                     escape(accounts.get(t.getAccountId())),
                     escape(accounts.get(t.getToAccountId())),

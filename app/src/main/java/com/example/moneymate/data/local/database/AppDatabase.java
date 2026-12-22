@@ -14,12 +14,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.example.moneymate.data.local.database.dao.AccountDao;
 import com.example.moneymate.data.local.database.dao.BudgetDao;
 import com.example.moneymate.data.local.database.dao.CategoryDao;
+import com.example.moneymate.data.local.database.dao.DebtDao;
 import com.example.moneymate.data.local.database.dao.GoalDao;
 import com.example.moneymate.data.local.database.dao.RecurringTransactionDao;
 import com.example.moneymate.data.local.database.dao.TransactionDao;
 import com.example.moneymate.data.local.database.entity.AccountEntity;
 import com.example.moneymate.data.local.database.entity.BudgetEntity;
 import com.example.moneymate.data.local.database.entity.CategoryEntity;
+import com.example.moneymate.data.local.database.entity.DebtEntity;
 import com.example.moneymate.data.local.database.entity.GoalEntity;
 import com.example.moneymate.data.local.database.entity.RecurringTransactionEntity;
 import com.example.moneymate.data.local.database.entity.TransactionEntity;
@@ -33,14 +35,15 @@ import com.example.moneymate.util.Constants;
         TransactionEntity.class,
         BudgetEntity.class,
         RecurringTransactionEntity.class,
-        GoalEntity.class
+        GoalEntity.class,
+        DebtEntity.class
     },
     version = AppDatabase.VERSION
 )
 @TypeConverters(Converters.class)
 public abstract class AppDatabase extends RoomDatabase {
     public static final String DATABASE_NAME = "moneymate.db";
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     // v2: ví đích cho chuyển khoản, bảng mục tiêu tiết kiệm.
     private static Migration migration1To2(Context context) {
@@ -65,16 +68,31 @@ public abstract class AppDatabase extends RoomDatabase {
         };
     }
 
+    // v3: sổ nợ, số tiền riêng cho lịch định kỳ.
+    public static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS debts (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "person TEXT, lent INTEGER NOT NULL, amount REAL NOT NULL, paid REAL NOT NULL, "
+                    + "date INTEGER NOT NULL, dueDate INTEGER, note TEXT)");
+            db.execSQL("ALTER TABLE transactions ADD COLUMN debtId INTEGER "
+                    + "REFERENCES debts(id) ON UPDATE NO ACTION ON DELETE SET NULL");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_debtId ON transactions (debtId)");
+            db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN amount REAL");
+        }
+    };
+
     public abstract AccountDao accountDao();
     public abstract CategoryDao categoryDao();
     public abstract TransactionDao transactionDao();
     public abstract BudgetDao budgetDao();
     public abstract RecurringTransactionDao recurringTransactionDao();
     public abstract GoalDao goalDao();
+    public abstract DebtDao debtDao();
 
     public static AppDatabase create(Context context) {
         return Room.databaseBuilder(context, AppDatabase.class, DATABASE_NAME)
-                .addMigrations(migration1To2(context))
+                .addMigrations(migration1To2(context), MIGRATION_2_3)
                 .build();
     }
 }

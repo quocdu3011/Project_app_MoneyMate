@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
 
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
@@ -17,9 +18,12 @@ import com.example.moneymate.data.local.database.entity.CategoryEntity;
 import com.example.moneymate.data.local.preferences.UserPreferences;
 import com.example.moneymate.data.repository.BudgetRepositoryImpl;
 import com.example.moneymate.data.repository.CategoryRepositoryImpl;
+import com.example.moneymate.data.repository.DebtRepositoryImpl;
 import com.example.moneymate.data.repository.RecurringTransactionRepositoryImpl;
 import com.example.moneymate.data.repository.TransactionRepositoryImpl;
 import com.example.moneymate.domain.model.Budget;
+import com.example.moneymate.domain.model.Debt;
+import com.example.moneymate.domain.model.RecurringInfo;
 import com.example.moneymate.domain.model.RecurringTransaction;
 import com.example.moneymate.domain.model.Transaction;
 import com.example.moneymate.domain.model.enums.AccountType;
@@ -33,6 +37,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 public class DatabaseTest {
@@ -209,6 +214,147 @@ public class DatabaseTest {
         assertEquals(970, balance(cash), 0);
         assertEquals(LocalDate.of(2026, 12, 30),
                 DateUtils.toLocalDate(recurring.getActive().blockingFirst().get(0).nextOccurrence));
+    }
+
+    @Test
+    public void editedScheduleChangesOnlyFutureOccurrences() {
+        RecurringTransactionRepositoryImpl recurring = new RecurringTransactionRepositoryImpl(
+                db, db.recurringTransactionDao(), db.transactionDao());
+        Transaction t = tx(TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 31));
+        long id = transactions.insert(t).blockingGet();
+        long feb = DateUtils.nextOccurrence(t.getDate(), Frequency.MONTHLY, t.getDate());
+        recurring.insert(new RecurringTransaction(0, id, Frequency.MONTHLY, t.getDate(), null, feb, true)).blockingGet();
+
+        // Chỉ đổi số tiền và ngày kết thúc: vẫn giữ mốc ngày 31.
+        RecurringInfo item = recurring.getActive().blockingFirst().get(0);
+        long end = DateUtils.endOfDay(LocalDate.of(2026, 3, 31));
+        recurring.updateSchedule(item, 25, Frequency.MONTHLY, item.nextOccurrence, end).blockingAwait();
+        // Dữ liệu cũ trên màn hình không được ghi đè lịch đã chạy.
+        List<Transaction> created = recurring.processDue(DateUtils.endOfDay(LocalDate.of(2026, 12, 1))).blockingGet();
+        assertEquals(2, created.size());
+        assertEquals(LocalDate.of(2026, 2, 28), DateUtils.toLocalDate(created.get(0).getDate()));
+        assertEquals(LocalDate.of(2026, 3, 31), DateUtils.toLocalDate(created.get(1).getDate())); // đúng ngày kết thúc
+        assertEquals(1000 - 10 - 25 - 25, balance(cash), 0);
+        assertTrue(recurring.getActive().blockingFirst().isEmpty());
+        assertTrue(recurring.updateSchedule(item, 1, Frequency.DAILY, item.nextOccurrence, null)
+                .materialize().blockingGet().isOnError());
+    }
+
+    @Test
+    public void changingNextDateMovesTheSchedule() {
+        RecurringTransactionRepositoryImpl recurring = new RecurringTransactionRepositoryImpl(
+                db, db.recurringTransactionDao(), db.transactionDao());
+        Transaction t = tx(TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 5));
+        long id = transactions.insert(t).blockingGet();
+        long next = DateUtils.startOfDay(LocalDate.of(2026, 2, 5));
+        recurring.insert(new RecurringTransaction(0, id, Frequency.MONTHLY, t.getDate(), null, next, true)).blockingGet();
+        RecurringInfo item = recurring.getActive().blockingFirst().get(0);
+        recurring.updateSchedule(item, 10, Frequency.WEEKLY,
+                DateUtils.startOfDay(LocalDate.of(2026, 2, 10)), null).blockingAwait();
+        assertEquals(1, recurring.processDue(DateUtils.endOfDay(LocalDate.of(2026, 2, 16))).blockingGet().size());
+        assertEquals(LocalDate.of(2026, 2, 17),
+                DateUtils.toLocalDate(recurring.getActive().blockingFirst().get(0).nextOccurrence));
+    }
+
+    private Debt debt(boolean lent, double amount) {
+        Debt d = new Debt();
+        d.setPerson("Nam");
+        d.setLent(lent);
+        d.setAmount(amount);
+        d.setDate(DateUtils.now());
+        d.setNote("");
+        return d;
+    }
+
+    @Test
+    public void debtsMoveBalanceButNotIncomeOrExpense() {
+        DebtRepositoryImpl debts = new DebtRepositoryImpl(db, db.debtDao(), db.transactionDao());
+        debts.insert(debt(true, 600), cash).blockingAwait();
+        assertEquals(400, balance(cash), 0);
+        Debt saved = debts.getAll().blockingFirst().get(0);
+        debts.repay(saved, 200, bank, DateUtils.now()).blockingAwait();
+        assertEquals(1200, balance(bank), 0);
+        saved = debts.getAll().blockingFirst().get(0);
+        assertEquals(400, saved.getRemaining(), 0);
+        LocalDate today = LocalDate.now();
+        assertEquals(0, transactions.getDailyTotals(DateUtils.startOfDay(today), DateUtils.endOfDay(today))
+                .blockingFirst().get(0).expense, 0);
+
+        // Sửa số tiền vay kéo theo giao dịch ban đầu, không đụng lần trả.
+        saved.setAmount(500);
+        debts.update(saved).blockingAwait();
+        assertEquals(500, balance(cash), 0);
+        assertEquals(300, debts.getAll().blockingFirst().get(0).getRemaining(), 0);
+
+        // Xóa lần trả từ lịch sử giao dịch thì nợ tăng lại.
+        Transaction repayment = transactions.getAllTransactions().blockingFirst().stream()
+                .filter(t -> t.getType() == TransactionType.DEBT_IN).findFirst().get();
+        transactions.delete(repayment).blockingAwait();
+        assertEquals(500, debts.getAll().blockingFirst().get(0).getRemaining(), 0);
+        assertEquals(1000, balance(bank), 0);
+
+        debts.delete(saved, true).blockingAwait();
+        assertEquals(1000, balance(cash), 0);
+        assertTrue(transactions.getAllTransactions().blockingFirst().isEmpty());
+    }
+
+    @Test
+    public void borrowedDebtOutsideWalletAndDeleteKeepingHistory() {
+        DebtRepositoryImpl debts = new DebtRepositoryImpl(db, db.debtDao(), db.transactionDao());
+        debts.insert(debt(false, 600), null).blockingAwait();
+        assertEquals(1000, balance(cash), 0);
+        debts.repay(debts.getAll().blockingFirst().get(0), 600, cash, DateUtils.now()).blockingAwait();
+        assertEquals(400, balance(cash), 0);
+        Debt saved = debts.getAll().blockingFirst().get(0);
+        assertTrue(saved.isSettled());
+        debts.delete(saved, false).blockingAwait();
+        assertEquals(400, balance(cash), 0);
+        assertNull(transactions.getAllTransactions().blockingFirst().get(0).getDebtId());
+    }
+
+    @Test
+    public void migration2To3MatchesEntities() {
+        Context context = ApplicationProvider.getApplicationContext();
+        context.deleteDatabase("migration-test");
+        // Dựng lại v2 từ v3: bỏ đúng những gì migration phải thêm. Room tự đối chiếu cấu trúc khi mở.
+        AppDatabase v3 = Room.databaseBuilder(context, AppDatabase.class, "migration-test").build();
+        v3.getOpenHelper().getWritableDatabase();
+        v3.close();
+        try (SQLiteDatabase raw = SQLiteDatabase.openDatabase(
+                context.getDatabasePath("migration-test").getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+            raw.execSQL("DROP TABLE recurring_transactions");
+            raw.execSQL("DROP TABLE transactions");
+            raw.execSQL("DROP TABLE debts");
+            raw.execSQL("CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, amount REAL NOT NULL, "
+                    + "type TEXT, note TEXT, accountId INTEGER NOT NULL, toAccountId INTEGER, categoryId INTEGER, "
+                    + "date INTEGER NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, "
+                    + "FOREIGN KEY(accountId) REFERENCES accounts(id) ON UPDATE NO ACTION ON DELETE CASCADE, "
+                    + "FOREIGN KEY(categoryId) REFERENCES categories(id) ON UPDATE NO ACTION ON DELETE SET NULL, "
+                    + "FOREIGN KEY(toAccountId) REFERENCES accounts(id) ON UPDATE NO ACTION ON DELETE SET NULL)");
+            raw.execSQL("CREATE INDEX index_transactions_date ON transactions (date)");
+            raw.execSQL("CREATE INDEX index_transactions_accountId ON transactions (accountId)");
+            raw.execSQL("CREATE INDEX index_transactions_toAccountId ON transactions (toAccountId)");
+            raw.execSQL("CREATE INDEX index_transactions_categoryId ON transactions (categoryId)");
+            raw.execSQL("CREATE INDEX index_transactions_type_date ON transactions (type, date)");
+            raw.execSQL("CREATE TABLE recurring_transactions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "transactionId INTEGER NOT NULL, frequency TEXT, startDate INTEGER NOT NULL, endDate INTEGER, "
+                    + "nextOccurrence INTEGER NOT NULL, isActive INTEGER NOT NULL, "
+                    + "FOREIGN KEY(transactionId) REFERENCES transactions(id) ON UPDATE NO ACTION ON DELETE CASCADE)");
+            raw.execSQL("CREATE INDEX index_recurring_transactions_transactionId ON recurring_transactions (transactionId)");
+            raw.execSQL("INSERT INTO accounts (id, name, type, balance, isDefault, createdAt) VALUES (1, 'Ví', 'CASH', 90, 0, 0)");
+            raw.execSQL("INSERT INTO transactions VALUES (1, 10, 'EXPENSE', 'cũ', 1, NULL, NULL, 0, 0, 0)");
+            raw.execSQL("INSERT INTO recurring_transactions VALUES (1, 1, 'DAILY', 0, NULL, 99, 1)");
+            raw.setVersion(2);
+        }
+        AppDatabase migrated = Room.databaseBuilder(context, AppDatabase.class, "migration-test")
+                .addMigrations(AppDatabase.MIGRATION_2_3).build();
+        try {
+            assertEquals("cũ", migrated.transactionDao().findById(1).getNote());
+            assertEquals(10, migrated.recurringTransactionDao().getActive().blockingFirst().get(0).amount, 0);
+        } finally {
+            migrated.close();
+            context.deleteDatabase("migration-test");
+        }
     }
 
     @Test

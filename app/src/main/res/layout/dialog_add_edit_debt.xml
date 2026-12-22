@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+<LinearLayout
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="16dp">
+    <RadioGroup android:id="@+id/rg_kind" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginBottom="8dp">
+        <RadioButton android:id="@+id/rb_lent" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:checked="true" android:text="Cho vay" />
+        <RadioButton android:id="@+id/rb_borrowed" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:text="Đi vay" />
+    </RadioGroup>
+    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:hint="Người vay hoặc cho vay">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_person"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPersonName|textCapWords" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:hint="Số tiền">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_amount"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberDecimal" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <LinearLayout android:id="@+id/layout_account" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:labelFor="@+id/spinner_account" android:layout_marginBottom="4dp" android:text="Ghi vào ví"
+        android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+    <Spinner android:id="@+id/spinner_account" android:layout_width="match_parent" android:layout_height="48dp"
+        android:layout_marginBottom="12dp" android:background="@drawable/spinner_background" />
+    </LinearLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/btn_date"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btn_due_date"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="Ghi chú">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_note"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapSentences" />
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>
+</androidx.core.widget.NestedScrollView>

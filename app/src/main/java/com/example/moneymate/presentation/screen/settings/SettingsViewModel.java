@@ -1,26 +1,31 @@
 package com.example.moneymate.presentation.screen.settings;
 
+import android.content.Context;
 import android.net.Uri;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
+import androidx.work.ExistingPeriodicWorkPolicy;
 
 import com.example.moneymate.data.export.BackupManager;
 import com.example.moneymate.data.local.preferences.UserPreferences;
 
 import com.example.moneymate.presentation.screen.lock.AppLock;
 import com.example.moneymate.util.CurrencyFormatter;
+import com.example.moneymate.worker.ReminderWorker;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
+import dagger.hilt.android.qualifiers.ApplicationContext;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 @HiltViewModel
 public class SettingsViewModel extends ViewModel {
+    private final Context context;
     private final UserPreferences userPreferences;
     private final AppLock appLock;
     private final BackupManager backupManager;
@@ -29,6 +34,7 @@ public class SettingsViewModel extends ViewModel {
     private final MutableLiveData<String> theme = new MutableLiveData<>();
     private final MutableLiveData<Boolean> biometricEnabled = new MutableLiveData<>();
     private final MutableLiveData<Boolean> appLockEnabled = new MutableLiveData<>();
+    private final MutableLiveData<Integer> reminder = new MutableLiveData<>();
     private final MutableLiveData<Boolean> pinSaved = new MutableLiveData<>();
 
     private final MutableLiveData<String> message = new MutableLiveData<>();
@@ -36,7 +42,9 @@ public class SettingsViewModel extends ViewModel {
     private final CompositeDisposable disposables = new CompositeDisposable();
 
     @Inject
-    public SettingsViewModel(UserPreferences userPreferences, AppLock appLock, BackupManager backupManager) {
+    public SettingsViewModel(@ApplicationContext Context context, UserPreferences userPreferences, AppLock appLock,
+                             BackupManager backupManager) {
+        this.context = context;
         this.userPreferences = userPreferences;
         this.appLock = appLock;
         this.backupManager = backupManager;
@@ -48,6 +56,7 @@ public class SettingsViewModel extends ViewModel {
         theme.setValue(userPreferences.getTheme());
         biometricEnabled.setValue(userPreferences.isBiometricEnabled());
         appLockEnabled.setValue(userPreferences.isAppLockEnabled());
+        reminder.setValue(userPreferences.getReminderMinutes());
     }
 
     public void setCurrency(String curr) {
@@ -69,6 +78,13 @@ public class SettingsViewModel extends ViewModel {
     public void setAppLockEnabled(boolean enabled) {
         userPreferences.setAppLockEnabled(enabled);
         appLockEnabled.setValue(enabled);
+    }
+
+    /** Phút trong ngày, -1 là tắt. */
+    public void setReminder(int minutes) {
+        userPreferences.setReminderMinutes(minutes);
+        ReminderWorker.schedule(context, minutes, ExistingPeriodicWorkPolicy.UPDATE);
+        reminder.setValue(minutes);
     }
 
     public void savePin(String pin) {
@@ -104,6 +120,7 @@ public class SettingsViewModel extends ViewModel {
                         t -> message.setValue("Khôi phục thất bại: " + t.getMessage())));
     }
 
+    public LiveData<Integer> getReminder() { return reminder; }
     public LiveData<String> getMessage() { return message; }
     public void onMessageShown() { message.setValue(null); }
     public LiveData<Boolean> getRestored() { return restored; }

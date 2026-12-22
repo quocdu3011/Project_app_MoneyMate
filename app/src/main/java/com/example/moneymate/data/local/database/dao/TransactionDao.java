@@ -54,6 +54,9 @@ public interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     TransactionEntity findById(long id);
 
+    @Query("SELECT * FROM transactions WHERE debtId = :debtId")
+    List<TransactionEntity> findByDebt(long debtId);
+
     @Insert
     long insertRow(TransactionEntity transaction);
 
@@ -66,7 +69,11 @@ public interface TransactionDao {
     @Query("UPDATE accounts SET balance = balance + :delta WHERE id = :accountId")
     void adjustBalance(long accountId, double delta);
 
-    /** Mọi thay đổi giao dịch đều đi qua ba hàm dưới để số dư ví luôn khớp với lịch sử. */
+    /** Chỉ lần trả mới làm đổi paid: khoản cho vay được trả bằng DEBT_IN, khoản đi vay bằng DEBT_OUT. */
+    @Query("UPDATE debts SET paid = paid + :delta WHERE id = :debtId AND lent = (:type = 'DEBT_IN')")
+    void adjustPaid(long debtId, TransactionType type, double delta);
+
+    /** Mọi thay đổi giao dịch đều đi qua ba hàm dưới để số dư ví và sổ nợ luôn khớp với lịch sử. */
     @Transaction
     default long insertAndApply(TransactionEntity t) {
         applyToBalance(t, 1);
@@ -92,7 +99,8 @@ public interface TransactionDao {
 
     default void applyToBalance(TransactionEntity t, int sign) {
         double delta = sign * t.getAmount();
-        if (t.getType() == TransactionType.INCOME) {
+        if (t.getDebtId() != null) adjustPaid(t.getDebtId(), t.getType(), delta);
+        if (t.getType() == TransactionType.INCOME || t.getType() == TransactionType.DEBT_IN) {
             adjustBalance(t.getAccountId(), delta);
             return;
         }

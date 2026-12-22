@@ -9,6 +9,8 @@ import androidx.annotation.Nullable;
 import com.example.moneymate.util.Constants;
 import com.example.moneymate.util.PinHasher;
 
+import java.time.LocalDate;
+
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
@@ -114,6 +116,24 @@ public class UserPreferences {
 
     public void setBudgetRolledMonth(int month) {
         prefs.edit().putInt(Constants.PREF_BUDGET_ROLLED_MONTH, month).commit(); // khôi phục dữ liệu sẽ tắt tiến trình ngay sau đó
+    }
+
+    /** Giờ nhắc ghi chép, tính bằng phút trong ngày; -1 là tắt. */
+    public int getReminderMinutes() {
+        return prefs.getInt(Constants.PREF_REMINDER_MINUTES, -1);
+    }
+
+    public void setReminderMinutes(int minutes) {
+        prefs.edit().putInt(Constants.PREF_REMINDER_MINUTES, minutes).apply();
+    }
+
+    /** Chỉ gọi khi người dùng tự ghi, không gọi cho giao dịch định kỳ, nếu không lịch hằng ngày sẽ làm tắt lời nhắc. */
+    public void markEntryToday() {
+        prefs.edit().putLong(Constants.PREF_LAST_ENTRY_DAY, LocalDate.now().toEpochDay()).apply();
+    }
+
+    public boolean hasEntryToday() {
+        return prefs.getLong(Constants.PREF_LAST_ENTRY_DAY, -1) == LocalDate.now().toEpochDay();
     }
 
     /** Khóa chỉ có hiệu lực khi đã đặt PIN, tránh tự nhốt mình ngoài ứng dụng. */

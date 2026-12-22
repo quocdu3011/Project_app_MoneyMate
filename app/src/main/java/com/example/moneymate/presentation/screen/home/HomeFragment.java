@@ -53,6 +53,7 @@ public class HomeFragment extends Fragment {
         openOnClick(binding.btnSettings, R.id.settingsFragment);
         openOnClick(binding.btnAccount, R.id.accountFragment);
         openOnClick(binding.btnGoals, R.id.goalFragment);
+        openOnClick(binding.btnDebts, R.id.debtFragment);
         openOnClick(binding.btnRecurring, R.id.recurringFragment);
         openOnClick(binding.btnCategories, R.id.categoryFragment);
         binding.btnToggleBalance.setOnClickListener(v -> viewModel.toggleBalance());

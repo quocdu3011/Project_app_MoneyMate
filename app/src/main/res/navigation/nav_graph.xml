@@ -70,4 +70,9 @@
         android:id="@+id/recurringFragment"
         android:name="com.example.moneymate.presentation.screen.recurring.RecurringFragment"
         android:label="Giao dịch định kỳ" />
+
+    <fragment
+        android:id="@+id/debtFragment"
+        android:name="com.example.moneymate.presentation.screen.debt.DebtFragment"
+        android:label="Sổ nợ" />
 </navigation>

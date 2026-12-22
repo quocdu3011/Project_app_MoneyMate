@@ -1,12 +1,16 @@
 package com.example.moneymate.presentation.screen.recurring;
 
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.example.moneymate.domain.model.RecurringInfo;
+import com.example.moneymate.domain.model.enums.Frequency;
 import com.example.moneymate.domain.repository.RecurringTransactionRepository;
+import com.example.moneymate.util.DateUtils;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import javax.inject.Inject;
@@ -37,6 +41,15 @@ public class RecurringViewModel extends ViewModel {
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(() -> { }, t -> error.setValue(t.getMessage())));
+    }
+
+    public void update(RecurringInfo item, double amount, Frequency frequency, long next, @Nullable Long endDate) {
+        // Kỳ tới có thể là hôm nay, ghi luôn thay vì chờ lần chạy nền kế tiếp.
+        disposables.add(repository.updateSchedule(item, amount, frequency, next, endDate)
+                .andThen(repository.processDue(DateUtils.endOfDay(LocalDate.now())))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(created -> { }, t -> error.setValue(t.getMessage())));
     }
 
     public LiveData<List<RecurringInfo>> getItems() { return items; }

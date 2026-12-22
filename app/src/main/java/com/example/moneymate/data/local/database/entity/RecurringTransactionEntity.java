@@ -23,6 +23,8 @@ public class RecurringTransactionEntity {
     private Long endDate;
     private long nextOccurrence;
     private boolean isActive;
+    /** Số tiền riêng của lịch; null thì theo giao dịch gốc. */
+    private Double amount;
 
     public RecurringTransactionEntity() {}
 
@@ -38,6 +40,8 @@ public class RecurringTransactionEntity {
     public void setEndDate(Long endDate) { this.endDate = endDate; }
     public long getNextOccurrence() { return nextOccurrence; }
     public void setNextOccurrence(long nextOccurrence) { this.nextOccurrence = nextOccurrence; }
+    public Double getAmount() { return amount; }
+    public void setAmount(Double amount) { this.amount = amount; }
     public boolean isActive() { return isActive; }
     public void setActive(boolean active) { isActive = active; }
 }

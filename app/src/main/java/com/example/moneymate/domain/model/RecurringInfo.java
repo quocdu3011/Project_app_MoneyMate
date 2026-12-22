@@ -7,7 +7,9 @@ import com.example.moneymate.domain.model.enums.TransactionType;
 public class RecurringInfo {
     public long id;
     public Frequency frequency;
+    public long startDate;
     public long nextOccurrence;
+    public Long endDate;
     public double amount;
     public TransactionType type;
     public String note;

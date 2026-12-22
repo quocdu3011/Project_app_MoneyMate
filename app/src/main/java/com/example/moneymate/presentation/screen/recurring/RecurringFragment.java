@@ -53,13 +53,13 @@ public class RecurringFragment extends Fragment {
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show());
     }
 
-    private static String title(RecurringInfo item) {
+    static String title(RecurringInfo item) {
         if (item.note != null && !item.note.isEmpty()) return item.note;
         if (item.categoryName != null) return item.categoryName;
         return item.type == TransactionType.TRANSFER ? "Chuyển khoản" : "Chưa phân loại";
     }
 
-    private void confirmStop(RecurringInfo item) {
+    void confirmStop(RecurringInfo item) {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Dừng lặp lại?")
                 .setMessage("\"" + title(item) + "\" sẽ không tự ghi nữa. Các giao dịch đã ghi vẫn giữ nguyên.")
@@ -92,10 +92,12 @@ public class RecurringFragment extends Fragment {
             RecurringInfo item = items.get(position);
             holder.binding.tvAccountName.setText(title(item));
             holder.binding.tvAccountType.setText(item.frequency.label + " · Kỳ tới "
-                    + DateUtils.formatDate(item.nextOccurrence));
+                    + DateUtils.formatDate(item.nextOccurrence)
+                    + (item.endDate == null ? "" : " · Đến " + DateUtils.formatDate(item.endDate)));
             holder.binding.tvAccountBalance.setText((item.type == TransactionType.INCOME ? "+"
                     : item.type == TransactionType.EXPENSE ? "-" : "") + CurrencyFormatter.format(item.amount));
-            holder.binding.getRoot().setOnClickListener(v -> confirmStop(item));
+            holder.binding.getRoot().setOnClickListener(v -> EditRecurringDialog.create(item.id)
+                    .show(getChildFragmentManager(), "EditRecurringDialog"));
         }
 
         @Override

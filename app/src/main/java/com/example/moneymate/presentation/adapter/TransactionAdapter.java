@@ -118,10 +118,12 @@ public class TransactionAdapter extends ListAdapter<Object, RecyclerView.ViewHol
             Category category = categories.get(t.getCategoryId());
             boolean transfer = t.getType() == TransactionType.TRANSFER;
             int transferColor = ContextCompat.getColor(context, R.color.color_transfer);
-            if (transfer) CategoryIcons.bind(binding.tvIcon, "🔁", transferColor);
+            boolean debt = t.getType().isDebt();
+            if (transfer || debt) CategoryIcons.bind(binding.tvIcon, debt ? "🤝" : "🔁", transferColor);
             else CategoryIcons.bind(binding.tvIcon, category);
 
-            String name = transfer ? "Chuyển khoản" : category != null ? category.getName() : "Chưa phân loại";
+            String name = transfer || debt ? t.getType().label
+                    : category != null ? category.getName() : "Chưa phân loại";
             String note = t.getNote() == null ? "" : t.getNote();
             binding.tvTitle.setText(name);
             binding.tvSubtitle.setText(note.isEmpty()
@@ -132,9 +134,9 @@ public class TransactionAdapter extends ListAdapter<Object, RecyclerView.ViewHol
                 binding.tvAmount.setText(amount);
                 binding.tvAmount.setTextColor(transferColor);
             } else {
-                boolean income = t.getType() == TransactionType.INCOME;
+                boolean income = t.getType() == TransactionType.INCOME || t.getType() == TransactionType.DEBT_IN;
                 binding.tvAmount.setText((income ? "+" : "-") + amount);
-                binding.tvAmount.setTextColor(ContextCompat.getColor(context,
+                binding.tvAmount.setTextColor(debt ? transferColor : ContextCompat.getColor(context,
                         income ? R.color.color_income : R.color.color_on_surface));
             }
             binding.getRoot().setOnClickListener(v -> listener.onItemClick(t));

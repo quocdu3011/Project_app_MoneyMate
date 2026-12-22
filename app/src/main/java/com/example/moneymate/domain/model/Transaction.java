@@ -10,6 +10,7 @@ public class Transaction {
     private long accountId;
     private Long toAccountId;
     private long categoryId;
+    private Long debtId;
     private long date;
     private long createdAt;
     private long updatedAt;
@@ -28,6 +29,8 @@ public class Transaction {
     public void setToAccountId(Long toAccountId) { this.toAccountId = toAccountId; }
     public long getCategoryId() { return categoryId; }
     public void setCategoryId(long categoryId) { this.categoryId = categoryId; }
+    public Long getDebtId() { return debtId; }
+    public void setDebtId(Long debtId) { this.debtId = debtId; }
     public long getDate() { return date; }
     public void setDate(long date) { this.date = date; }
     public long getCreatedAt() { return createdAt; }

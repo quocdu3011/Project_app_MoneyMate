@@ -3,12 +3,14 @@ package com.example.moneymate.di;
 import com.example.moneymate.data.repository.AccountRepositoryImpl;
 import com.example.moneymate.data.repository.BudgetRepositoryImpl;
 import com.example.moneymate.data.repository.CategoryRepositoryImpl;
+import com.example.moneymate.data.repository.DebtRepositoryImpl;
 import com.example.moneymate.data.repository.GoalRepositoryImpl;
 import com.example.moneymate.data.repository.RecurringTransactionRepositoryImpl;
 import com.example.moneymate.data.repository.TransactionRepositoryImpl;
 import com.example.moneymate.domain.repository.AccountRepository;
 import com.example.moneymate.domain.repository.BudgetRepository;
 import com.example.moneymate.domain.repository.CategoryRepository;
+import com.example.moneymate.domain.repository.DebtRepository;
 import com.example.moneymate.domain.repository.GoalRepository;
 import com.example.moneymate.domain.repository.RecurringTransactionRepository;
 import com.example.moneymate.domain.repository.TransactionRepository;
@@ -47,4 +49,8 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     public abstract GoalRepository bindGoalRepository(GoalRepositoryImpl impl);
+
+    @Binds
+    @Singleton
+    public abstract DebtRepository bindDebtRepository(DebtRepositoryImpl impl);
 }

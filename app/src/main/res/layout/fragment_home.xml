@@ -55,6 +55,7 @@
             android:layout_marginHorizontal="12dp" android:layout_marginTop="8dp" android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_account" style="@style/Widget.MoneyMate.QuickAction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Tài khoản" app:icon="@drawable/ic_wallet" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_goals" style="@style/Widget.MoneyMate.QuickAction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Mục tiêu" app:icon="@drawable/ic_goal" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btn_debts" style="@style/Widget.MoneyMate.QuickAction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sổ nợ" app:icon="@drawable/ic_debt" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_recurring" style="@style/Widget.MoneyMate.QuickAction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Định kỳ" app:icon="@drawable/ic_repeat" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_categories" style="@style/Widget.MoneyMate.QuickAction" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Danh mục" app:icon="@drawable/ic_category" />
         </LinearLayout>

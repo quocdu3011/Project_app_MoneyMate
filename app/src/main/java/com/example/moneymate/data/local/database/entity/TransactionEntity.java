@@ -12,13 +12,15 @@ import com.example.moneymate.domain.model.enums.TransactionType;
     foreignKeys = {
         @ForeignKey(entity = AccountEntity.class, parentColumns = "id", childColumns = "accountId", onDelete = ForeignKey.CASCADE),
         @ForeignKey(entity = CategoryEntity.class, parentColumns = "id", childColumns = "categoryId", onDelete = ForeignKey.SET_NULL),
-        @ForeignKey(entity = AccountEntity.class, parentColumns = "id", childColumns = "toAccountId", onDelete = ForeignKey.SET_NULL)
+        @ForeignKey(entity = AccountEntity.class, parentColumns = "id", childColumns = "toAccountId", onDelete = ForeignKey.SET_NULL),
+        @ForeignKey(entity = DebtEntity.class, parentColumns = "id", childColumns = "debtId", onDelete = ForeignKey.SET_NULL)
     },
     indices = {
         @Index(value = {"date"}),
         @Index(value = {"accountId"}),
         @Index(value = {"toAccountId"}),
         @Index(value = {"categoryId"}),
+        @Index(value = {"debtId"}),
         @Index(value = {"type", "date"})
     }
 )
@@ -31,6 +33,7 @@ public class TransactionEntity {
     private long accountId;
     private Long toAccountId;
     private Long categoryId;
+    private Long debtId;
     private long date;
     private long createdAt;
     private long updatedAt;
@@ -51,6 +54,8 @@ public class TransactionEntity {
     public void setToAccountId(Long toAccountId) { this.toAccountId = toAccountId; }
     public Long getCategoryId() { return categoryId; }
     public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
+    public Long getDebtId() { return debtId; }
+    public void setDebtId(Long debtId) { this.debtId = debtId; }
     public long getDate() { return date; }
     public void setDate(long date) { this.date = date; }
     public long getCreatedAt() { return createdAt; }

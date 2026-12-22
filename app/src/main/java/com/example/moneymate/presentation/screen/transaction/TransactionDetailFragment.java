@@ -81,17 +81,21 @@ public class TransactionDetailFragment extends Fragment {
         if (t == null) return;
         String amount = CurrencyFormatter.format(t.getAmount());
         int color;
-        if (t.getType() == TransactionType.INCOME) {
+        boolean debt = t.getType().isDebt();
+        // Số tiền và người vay sửa trong Sổ nợ; form sửa giao dịch không hiểu hai loại này.
+        binding.toolbar.getMenu().findItem(R.id.action_edit).setVisible(!debt);
+        binding.tvDetailType.setText(t.getType().label);
+        if (debt) {
+            binding.tvDetailAmount.setText((t.getType() == TransactionType.DEBT_IN ? "+" : "-") + amount);
+            color = R.color.color_transfer;
+        } else if (t.getType() == TransactionType.INCOME) {
             binding.tvDetailAmount.setText("+" + amount);
-            binding.tvDetailType.setText("Thu nhập");
             color = R.color.color_income;
         } else if (t.getType() == TransactionType.EXPENSE) {
             binding.tvDetailAmount.setText("-" + amount);
-            binding.tvDetailType.setText("Chi tiêu");
             color = R.color.color_expense;
         } else {
             binding.tvDetailAmount.setText(amount);
-            binding.tvDetailType.setText("Chuyển khoản");
             color = R.color.color_transfer;
         }
         binding.tvDetailAmount.setTextColor(ContextCompat.getColor(requireContext(), color));
@@ -119,9 +123,14 @@ public class TransactionDetailFragment extends Fragment {
     }
 
     private void confirmDelete() {
+        Transaction t = viewModel.getSelectedTransaction().getValue();
+        if (t == null) return;
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Xóa giao dịch")
-                .setMessage("Số dư ví sẽ được hoàn lại. Nếu giao dịch này có lịch định kỳ, lịch đó cũng dừng.")
+                .setMessage(t.getDebtId() != null
+                        ? "Số dư ví sẽ được hoàn lại. Khoản nợ vẫn còn trong Sổ nợ; nếu đây là một lần trả thì "
+                                + "số còn nợ tăng lại như trước khi trả."
+                        : "Số dư ví sẽ được hoàn lại. Nếu giao dịch này có lịch định kỳ, lịch đó cũng dừng.")
                 .setPositiveButton("Xóa", (dialog, which) -> deleteTransaction())
                 .setNegativeButton("Hủy", null)
                 .show();

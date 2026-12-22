@@ -87,7 +87,7 @@ Dự báo trong tháng = đã chi + mức chi trung vị mỗi ngày × số ng�
 1. Tiền đang lưu bằng `double`. Với VND không sao; nếu hỗ trợ USD nghiêm túc nên chuyển sang số nguyên theo đơn vị nhỏ nhất.
 2. Quên PIN thì chỉ còn cách xóa dữ liệu ứng dụng. Nên sao lưu trước khi bật khóa.
 3. Tệp sao lưu và database chưa mã hóa.
-4. Tính năng nên thêm, theo thứ tự: nhắc ghi chép hằng ngày, sổ nợ, widget màn hình chính, xuất PDF, quét hóa đơn.
+4. Tính năng nên thêm, theo thứ tự: widget màn hình chính, xuất PDF, quét hóa đơn.
 5. Khoảng 170 chuỗi còn viết thẳng trong layout, cần chuyển sang `strings.xml` trước khi làm bản tiếng Anh.
 6. Android Gradle Plugin 8.7.0 chưa hỗ trợ chính thức `compileSdk 36`, nên nâng cấp.
 7. Trước khi lên Google Play cần đổi `com.example.moneymate` sang mã ứng dụng riêng và tạo khóa ký.
@@ -105,6 +105,17 @@ Dự báo trong tháng = đã chi + mức chi trung vị mỗi ngày × số ng�
 - Thời gian chờ khi sai PIN không bỏ qua được bằng cách chỉnh giờ máy.
 - Trang chủ tự chuyển sang tháng mới.
 - Bấm ngân sách đang bị xóa không còn làm văng ứng dụng.
+
+## 8. Bản 2.2
+
+- **Sửa lịch định kỳ:** đổi số tiền, chu kỳ, kỳ tới, ngày kết thúc. Chỉ áp dụng cho các kỳ sắp tới, giao dịch đã ghi giữ nguyên.
+- **Nhắc ghi chép:** chọn giờ trong Cài đặt. Không nhắc nếu hôm nay đã tự ghi giao dịch; giao dịch định kỳ tự sinh không được tính.
+- **Sổ nợ:** ghi khoản cho vay và đi vay, thu hoặc trả từng phần, hạn trả. Tiền ra vào ví là loại giao dịch riêng nên số dư đúng mà báo cáo thu chi không bị sai. Nợ có từ trước có thể ghi mà không đổi số dư ví.
+- **Database v3:** thêm bảng `debts`, cột `transactions.debtId` và `recurring_transactions.amount`.
+
+**Giới hạn:** chưa nhắc khi khoản nợ đến hạn; tiền lãi ghi thành giao dịch riêng; muốn đổi ví hoặc danh mục của lịch định kỳ thì dừng rồi tạo lại.
+
+Khi build, chạy `assembleRelease` và `lintDebug` thành hai lệnh riêng: chạy chung có thể làm lint báo lỗi thiếu tệp.
 
 ## Nguồn
 

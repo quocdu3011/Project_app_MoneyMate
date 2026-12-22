@@ -11,7 +11,9 @@
 - **Danh mục**: 19 danh mục mặc định, tùy chỉnh tên, biểu tượng và màu
 - **Ngân sách**: hạn mức theo tháng, cảnh báo khi chạm 80% và 100%, tự chép sang tháng mới
 - **Báo cáo**: theo tuần/tháng/năm/tùy chọn, so với kỳ trước, nhận xét, dự báo, xuất CSV
-- **Giao dịch định kỳ**: lặp theo ngày/tuần/tháng/năm, tự ghi bù kỳ bị lỡ
+- **Giao dịch định kỳ**: lặp theo ngày/tuần/tháng/năm, tự ghi bù kỳ bị lỡ; sửa số tiền, chu kỳ, kỳ tới và ngày kết thúc
+- **Sổ nợ**: cho vay, đi vay, trả từng phần, hạn trả; không tính vào thu nhập và chi tiêu
+- **Nhắc ghi chép**: thông báo mỗi ngày vào giờ tự chọn, bỏ qua nếu hôm nay đã ghi
 - **Mục tiêu tiết kiệm**: theo dõi tiến độ và số tiền cần để dành mỗi tháng
 - **Bảo mật**: khóa bằng PIN, vân tay hoặc khuôn mặt
 - **Sao lưu**: sao lưu và khôi phục toàn bộ dữ liệu qua tệp
@@ -91,6 +93,7 @@ File → Sync Project with Gradle Files
 | `budgets` | Ngân sách theo tháng |
 | `recurring_transactions` | Giao dịch định kỳ |
 | `goals` | Mục tiêu tiết kiệm |
+| `debts` | Khoản cho vay và đi vay |
 
 ---
 
@@ -105,6 +108,7 @@ File → Sync Project with Gradle Files
 | Báo cáo | Biểu đồ tròn, cột theo tháng |
 | Tài khoản | Quản lý ví/tài khoản |
 | Danh mục | Quản lý danh mục |
+| Sổ nợ | Khoản phải thu, phải trả |
 | Cài đặt | Theme, bảo mật, tiền tệ |
 
 ---

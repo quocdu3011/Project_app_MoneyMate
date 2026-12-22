@@ -10,6 +10,8 @@ public class Constants {
     public static final String PREF_APP_LOCK_ENABLED = "app_lock_enabled";
     public static final String PREF_BALANCE_HIDDEN = "balance_hidden";
     public static final String PREF_CHECK_BALANCES = "check_balances";
+    public static final String PREF_REMINDER_MINUTES = "reminder_minutes";
+    public static final String PREF_LAST_ENTRY_DAY = "last_entry_day";
     public static final String PREF_BUDGET_ROLLED_MONTH = "budget_rolled_month";
 
     public static final String CURRENCY_VND = "VND";
@@ -28,4 +30,5 @@ public class Constants {
     public static final long RELOCK_AFTER_MS = 30_000;
 
     public static final String WORK_RECURRING = "recurring_transaction_work";
+    public static final String WORK_REMINDER = "daily_reminder_work";
 }
