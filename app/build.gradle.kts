@@ -12,15 +12,22 @@ android {
         applicationId = "com.example.moneymate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments["room.schemaLocation"] = "$projectDir/schemas"
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -44,7 +51,6 @@ dependencies {
     implementation(libs.material)
     implementation(libs.constraintlayout)
     implementation(libs.recyclerview)
-    implementation(libs.cardview)
     implementation(libs.fragment)
     implementation(libs.activity)
 
@@ -78,24 +84,8 @@ dependencies {
     // Biometric
     implementation(libs.biometric)
 
-    // Lottie
-    implementation(libs.lottie)
-
-    // Splash Screen
-    implementation(libs.splashscreen)
-
     // MPAndroidChart
     implementation(libs.mpandroidchart)
-
-    // OpenCSV
-    implementation(libs.opencsv)
-
-    // Glide
-    implementation(libs.glide)
-    annotationProcessor(libs.glide.compiler)
-
-    // Security
-    implementation(libs.security.crypto)
 
     // Testing
     testImplementation(libs.junit)

@@ -19,7 +19,7 @@ public class DatabaseSeeder {
             .firstOrError()
             .subscribeOn(Schedulers.io())
             .subscribe((categories, error) -> {
-                if (error != null || categories.isEmpty()) {
+                if (error == null && categories.isEmpty()) {
                     seedCategories(categoryDao);
                 }
             });
@@ -28,7 +28,7 @@ public class DatabaseSeeder {
             .firstOrError()
             .subscribeOn(Schedulers.io())
             .subscribe((accounts, error) -> {
-                if (error != null || accounts.isEmpty()) {
+                if (error == null && accounts.isEmpty()) {
                     seedAccounts(accountDao);
                 }
             });

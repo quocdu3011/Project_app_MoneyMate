@@ -15,6 +15,7 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
@@ -47,13 +48,19 @@ public class AccountViewModel extends ViewModel {
         );
     }
 
+    /** Thêm mới khi id = 0, ngược lại là sửa. */
     public void saveAccount(Account account) {
-        account.setCreatedAt(DateUtils.now());
+        Completable save;
+        if (account.getId() == 0) {
+            account.setCreatedAt(DateUtils.now());
+            save = accountRepository.insert(account).ignoreElement();
+        } else {
+            save = accountRepository.update(account);
+        }
         disposables.add(
-            accountRepository.insert(account)
-                .subscribeOn(Schedulers.io())
+            save.subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(id -> saveSuccess.setValue(true), t -> error.setValue(t.getMessage()))
+                .subscribe(() -> saveSuccess.setValue(true), t -> error.setValue(t.getMessage()))
         );
     }
 
@@ -68,6 +75,7 @@ public class AccountViewModel extends ViewModel {
 
     public LiveData<List<Account>> getAccounts() { return accounts; }
     public LiveData<Double> getTotalBalance() { return totalBalance; }
+    public void onSaveHandled() { saveSuccess.setValue(false); }
     public LiveData<Boolean> getSaveSuccess() { return saveSuccess; }
     public LiveData<String> getError() { return error; }
 

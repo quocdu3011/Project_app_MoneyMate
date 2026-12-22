@@ -8,10 +8,6 @@
         android:id="@+id/homeFragment"
         android:name="com.example.moneymate.presentation.screen.home.HomeFragment"
         android:label="Trang chủ">
-        <action android:id="@+id/action_home_to_addTransaction"
-            app:destination="@id/addTransactionFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/fade_out"
-            app:popEnterAnim="@anim/fade_in" app:popExitAnim="@anim/slide_out_right" />
         <action android:id="@+id/action_home_to_transactionDetail"
             app:destination="@id/transactionDetailFragment"
             app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/fade_out"
@@ -22,12 +18,6 @@
         android:id="@+id/transactionListFragment"
         android:name="com.example.moneymate.presentation.screen.transaction.TransactionListFragment"
         android:label="Giao dịch">
-        <action android:id="@+id/action_transactions_to_add"
-            app:destination="@id/addTransactionFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/fade_out"
-            app:popEnterAnim="@anim/fade_in"
-            app:popExitAnim="@anim/slide_out_right" />
         <action android:id="@+id/action_transactions_to_detail"
             app:destination="@id/transactionDetailFragment"
             app:enterAnim="@anim/slide_in_right"
@@ -71,4 +61,13 @@
         android:name="com.example.moneymate.presentation.screen.settings.SettingsFragment"
         android:label="Cài đặt" />
 
+    <fragment
+        android:id="@+id/goalFragment"
+        android:name="com.example.moneymate.presentation.screen.goal.GoalFragment"
+        android:label="Mục tiêu" />
+
+    <fragment
+        android:id="@+id/recurringFragment"
+        android:name="com.example.moneymate.presentation.screen.recurring.RecurringFragment"
+        android:label="Giao dịch định kỳ" />
 </navigation>

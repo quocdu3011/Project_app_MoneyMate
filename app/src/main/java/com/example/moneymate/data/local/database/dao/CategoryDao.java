@@ -8,7 +8,6 @@ import androidx.room.Query;
 import androidx.room.Update;
 
 import com.example.moneymate.data.local.database.entity.CategoryEntity;
-import com.example.moneymate.domain.model.enums.TransactionType;
 
 import java.util.List;
 
@@ -20,9 +19,6 @@ import io.reactivex.rxjava3.core.Single;
 public interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY name ASC")
     Flowable<List<CategoryEntity>> getAllCategories();
-
-    @Query("SELECT * FROM categories WHERE type = :type ORDER BY name ASC")
-    Flowable<List<CategoryEntity>> getCategoriesByType(TransactionType type);
 
     @Query("SELECT * FROM categories WHERE id = :id")
     Single<CategoryEntity> getCategoryById(long id);

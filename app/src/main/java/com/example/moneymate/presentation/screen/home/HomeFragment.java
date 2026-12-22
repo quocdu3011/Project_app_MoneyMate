@@ -4,23 +4,25 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.moneymate.R;
 import com.example.moneymate.databinding.FragmentHomeBinding;
-import com.example.moneymate.domain.model.Category;
 import com.example.moneymate.presentation.adapter.TransactionAdapter;
 import com.example.moneymate.util.CurrencyFormatter;
+import com.example.moneymate.util.DateUtils;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.ArrayList;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -28,7 +30,6 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class HomeFragment extends Fragment {
     private FragmentHomeBinding binding;
     private HomeViewModel viewModel;
-    private TransactionAdapter adapter;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -41,62 +42,52 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
 
-        setupRecyclerView();
-        observeViewModel();
-
-        // Dùng BottomNav để navigate sang tab Thêm (không push lên back stack)
-        binding.fabAddTransaction.setOnClickListener(v -> {
-            com.google.android.material.bottomnavigation.BottomNavigationView bottomNav =
-                requireActivity().findViewById(R.id.bottom_navigation);
-            if (bottomNav != null) {
-                bottomNav.setSelectedItemId(R.id.addTransactionFragment);
-            }
+        TransactionAdapter adapter = new TransactionAdapter(transaction -> {
+            Bundle bundle = new Bundle();
+            bundle.putLong("transactionId", transaction.getId());
+            Navigation.findNavController(view).navigate(R.id.action_home_to_transactionDetail, bundle);
         });
-
-        binding.btnSettings.setOnClickListener(v ->
-            Navigation.findNavController(v).navigate(R.id.settingsFragment));
-
-        binding.btnAccount.setOnClickListener(v ->
-            Navigation.findNavController(v).navigate(R.id.accountFragment));
-    }
-
-    private void setupRecyclerView() {
-        adapter = new TransactionAdapter(transaction ->
-            Navigation.findNavController(requireView())
-                .navigate(R.id.action_home_to_transactionDetail, createBundle(transaction.getId())));
         binding.rvRecentTransactions.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvRecentTransactions.setAdapter(adapter);
-    }
 
-    private void observeViewModel() {
-        viewModel.getTotalBalance().observe(getViewLifecycleOwner(), balance ->
-            binding.tvTotalBalance.setText(CurrencyFormatter.formatVnd(balance)));
+        openOnClick(binding.btnSettings, R.id.settingsFragment);
+        openOnClick(binding.btnAccount, R.id.accountFragment);
+        openOnClick(binding.btnGoals, R.id.goalFragment);
+        openOnClick(binding.btnRecurring, R.id.recurringFragment);
+        openOnClick(binding.btnCategories, R.id.categoryFragment);
+        binding.btnToggleBalance.setOnClickListener(v -> viewModel.toggleBalance());
+        // Chuyển tab thay vì đẩy thêm màn hình lên back stack
+        binding.btnSeeAll.setOnClickListener(v -> ((BottomNavigationView) requireActivity()
+                .findViewById(R.id.bottom_navigation)).setSelectedItemId(R.id.transactionListFragment));
 
-        viewModel.getMonthlyIncome().observe(getViewLifecycleOwner(), income ->
-            binding.tvMonthlyIncome.setText(CurrencyFormatter.formatVnd(income)));
-
-        viewModel.getMonthlyExpense().observe(getViewLifecycleOwner(), expense ->
-            binding.tvMonthlyExpense.setText(CurrencyFormatter.formatVnd(expense)));
-
+        binding.tvMonthLabel.setText(DateUtils.formatMonthYear(
+                DateUtils.getCurrentMonth(), DateUtils.getCurrentYear()));
+        viewModel.getBalanceHidden().observe(getViewLifecycleOwner(), hidden -> showAmounts());
+        viewModel.getTotalBalance().observe(getViewLifecycleOwner(), v -> showAmounts());
+        viewModel.getMonthlyIncome().observe(getViewLifecycleOwner(), v -> showAmounts());
+        viewModel.getMonthlyExpense().observe(getViewLifecycleOwner(), v -> showAmounts());
         viewModel.getRecentTransactions().observe(getViewLifecycleOwner(), transactions -> {
-            adapter.submitList(transactions);
+            adapter.submitList(new ArrayList<>(transactions));
             binding.tvEmptyState.setVisibility(transactions.isEmpty() ? View.VISIBLE : View.GONE);
         });
-
-        viewModel.getCategories().observe(getViewLifecycleOwner(), this::updateCategoryMap);
+        viewModel.getCategories().observe(getViewLifecycleOwner(), adapter::setCategories);
+        viewModel.getError().observe(getViewLifecycleOwner(), message ->
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show());
     }
 
-    private void updateCategoryMap(List<Category> categories) {
-        if (categories == null) return;
-        Map<Long, String> map = new HashMap<>();
-        for (Category c : categories) map.put(c.getId(), c.getName());
-        adapter.setCategoryMap(map);
+    private void openOnClick(View button, int destination) {
+        button.setOnClickListener(v -> Navigation.findNavController(v).navigate(destination));
     }
 
-    private Bundle createBundle(long id) {
-        Bundle bundle = new Bundle();
-        bundle.putLong("transactionId", id);
-        return bundle;
+    private void showAmounts() {
+        showAmount(binding.tvTotalBalance, viewModel.getTotalBalance());
+        showAmount(binding.tvMonthlyIncome, viewModel.getMonthlyIncome());
+        showAmount(binding.tvMonthlyExpense, viewModel.getMonthlyExpense());
+    }
+
+    private void showAmount(TextView view, LiveData<Double> amount) {
+        view.setText(Boolean.TRUE.equals(viewModel.getBalanceHidden().getValue())
+                ? "••••••" : CurrencyFormatter.format(amount.getValue()));
     }
 
     @Override

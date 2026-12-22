@@ -1,71 +1,93 @@
 package com.example.moneymate.util;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
+import com.example.moneymate.domain.model.enums.Frequency;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 public class DateUtils {
-    private static final String DATE_FORMAT = "dd/MM/yyyy";
-    private static final String DATE_TIME_FORMAT = "dd/MM/yyyy HH:mm";
-    private static final String MONTH_YEAR_FORMAT = "MM/yyyy";
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final String[] WEEKDAYS = {
+            "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"};
 
-    public static String formatDate(long timestamp) {
-        return new SimpleDateFormat(DATE_FORMAT, new Locale("vi")).format(new Date(timestamp));
+    public static LocalDate toLocalDate(long timestamp) {
+        return Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
-    public static String formatDateTime(long timestamp) {
-        return new SimpleDateFormat(DATE_TIME_FORMAT, new Locale("vi")).format(new Date(timestamp));
+    public static long startOfDay(LocalDate date) {
+        return date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+    }
+
+    public static long endOfDay(LocalDate date) {
+        return startOfDay(date.plusDays(1)) - 1;
+    }
+
+    public static String formatDate(long timestamp) {
+        return formatDate(toLocalDate(timestamp));
+    }
+
+    public static String formatDate(LocalDate date) {
+        return DATE.format(date);
+    }
+
+    /** "Hôm nay", "Hôm qua" hoặc "Thứ Ba, 22/12/2026". */
+    public static String formatDayHeader(LocalDate date) {
+        LocalDate today = LocalDate.now();
+        if (date.equals(today)) return "Hôm nay";
+        if (date.equals(today.minusDays(1))) return "Hôm qua";
+        return WEEKDAYS[date.getDayOfWeek().getValue() - 1] + ", " + formatDate(date);
     }
 
     public static String formatMonthYear(int month, int year) {
-        return String.format(Locale.getDefault(), "Tháng %d/%d", month, year);
-    }
-
-    public static long getStartOfDay(long timestamp) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(timestamp);
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        return cal.getTimeInMillis();
-    }
-
-    public static long getEndOfDay(long timestamp) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(timestamp);
-        cal.set(Calendar.HOUR_OF_DAY, 23);
-        cal.set(Calendar.MINUTE, 59);
-        cal.set(Calendar.SECOND, 59);
-        cal.set(Calendar.MILLISECOND, 999);
-        return cal.getTimeInMillis();
+        return "Tháng " + month + "/" + year;
     }
 
     public static long getStartOfMonth(int month, int year) {
-        Calendar cal = Calendar.getInstance();
-        cal.set(year, month - 1, 1, 0, 0, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        return cal.getTimeInMillis();
+        return startOfDay(LocalDate.of(year, month, 1));
     }
 
     public static long getEndOfMonth(int month, int year) {
-        Calendar cal = Calendar.getInstance();
-        cal.set(year, month - 1, 1, 23, 59, 59);
-        cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH));
-        cal.set(Calendar.MILLISECOND, 999);
-        return cal.getTimeInMillis();
+        return startOfDay(LocalDate.of(year, month, 1).plusMonths(1)) - 1;
     }
 
     public static int getCurrentMonth() {
-        return Calendar.getInstance().get(Calendar.MONTH) + 1;
+        return LocalDate.now().getMonthValue();
     }
 
     public static int getCurrentYear() {
-        return Calendar.getInstance().get(Calendar.YEAR);
+        return LocalDate.now().getYear();
     }
 
     public static long now() {
         return System.currentTimeMillis();
+    }
+
+    /**
+     * Kỳ lặp đầu tiên sau mốc after. Luôn tính từ ngày bắt đầu, nên lịch ngày 31
+     * rơi vào 28/02 rồi trở lại 31/03 thay vì trôi dần.
+     */
+    public static long nextOccurrence(long start, Frequency frequency, long after) {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDateTime first = LocalDateTime.ofInstant(Instant.ofEpochMilli(start), zone);
+        for (int n = 1; ; n++) {
+            LocalDateTime candidate;
+            switch (frequency) {
+                case DAILY: candidate = first.plusDays(n); break;
+                case WEEKLY: candidate = first.plusWeeks(n); break;
+                case MONTHLY: candidate = first.plusMonths(n); break;
+                default: candidate = first.plusYears(n);
+            }
+            long millis = candidate.atZone(zone).toInstant().toEpochMilli();
+            if (millis > after) return millis;
+        }
+    }
+
+    /** Giữ giờ hiện tại để giao dịch cùng ngày vẫn xếp đúng thứ tự nhập. */
+    public static long atCurrentTime(LocalDate date) {
+        return date.atTime(LocalTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
 }

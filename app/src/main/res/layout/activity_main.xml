@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
+    android:id="@+id/root"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/color_background"
+    android:background="@color/color_surface"
     android:clipChildren="false"
     android:clipToPadding="false">
 
@@ -16,12 +17,14 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="@color/color_background"
         app:defaultNavHost="true"
         app:navGraph="@navigation/nav_graph"
         tools:layout="@layout/fragment_home" />
 
     <!-- Bottom nav + elevated FAB -->
     <FrameLayout
+        android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipChildren="false"
@@ -36,7 +39,7 @@
             app:labelVisibilityMode="labeled"
             app:itemIconTint="@color/selector_bottom_nav"
             app:itemTextColor="@color/selector_bottom_nav"
-            app:elevation="8dp" />
+            app:elevation="0dp" />
 
         <!-- Elevated + button — 60dp (1.5 × 40dp), dịch xuống bằng marginTop ít âm hơn -->
         <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -46,9 +49,9 @@
             android:layout_gravity="center_horizontal|top"
             android:layout_marginTop="-8dp"
             android:contentDescription="Thêm giao dịch"
-            app:srcCompat="@android:drawable/ic_input_add"
+            app:srcCompat="@drawable/ic_add"
             app:backgroundTint="@color/color_primary"
-            app:tint="@color/white"
+            app:tint="@color/color_on_primary"
             app:fabCustomSize="60dp"
             app:maxImageSize="28dp"
             app:elevation="10dp" />

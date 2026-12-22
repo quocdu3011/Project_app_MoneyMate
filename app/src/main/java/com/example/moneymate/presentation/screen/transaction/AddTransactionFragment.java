@@ -1,15 +1,18 @@
 package com.example.moneymate.presentation.screen.transaction;
 
 import android.app.DatePickerDialog;
+import android.Manifest;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
@@ -20,10 +23,15 @@ import com.example.moneymate.databinding.FragmentAddTransactionBinding;
 import com.example.moneymate.domain.model.Account;
 import com.example.moneymate.domain.model.Category;
 import com.example.moneymate.domain.model.Transaction;
+import com.example.moneymate.domain.model.enums.Frequency;
 import com.example.moneymate.domain.model.enums.TransactionType;
 import com.example.moneymate.presentation.adapter.CategoryGridAdapter;
+import com.example.moneymate.util.CurrencyFormatter;
 import com.example.moneymate.util.DateUtils;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -41,6 +49,10 @@ public class AddTransactionFragment extends Fragment {
     private TransactionType selectedType = TransactionType.EXPENSE;
     private Category selectedCategory = null;
     private Account selectedAccount = null;
+    private Account selectedToAccount = null;
+    private Frequency repeat = null;
+    private long editingId = 0;
+    private Transaction pendingEdit = null; // chờ danh mục và ví tải xong mới điền vào form
     private List<Account> accountList = new ArrayList<>();
     private List<Category> allCategories = new ArrayList<>();
     private long selectedDate = System.currentTimeMillis();
@@ -50,6 +62,9 @@ public class AddTransactionFragment extends Fragment {
     private double pendingValue = 0;
     private String pendingOperator = null;
     private boolean isNewInput = true;
+
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -70,8 +85,19 @@ public class AddTransactionFragment extends Fragment {
 
         binding.btnCancel.setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
+        binding.btnRepeat.setOnClickListener(v -> showRepeatSelector());
+        binding.btnSelectToAccount.setOnClickListener(v -> showAccountSelector(true));
+        updateDateLabel();
+        updateSelectorLabels();
 
-        binding.btnSelectAccount.setOnClickListener(v -> showAccountSelector());
+        if (getArguments() != null && getArguments().containsKey("transactionId")) {
+            editingId = getArguments().getLong("transactionId");
+            binding.tvScreenTitle.setText("Sửa giao dịch");
+            binding.btnRepeat.setVisibility(View.GONE);
+            viewModel.loadTransaction(editingId);
+        }
+
+        binding.btnSelectAccount.setOnClickListener(v -> showAccountSelector(false));
     }
 
     // ── Category grid ──────────────────────────────────────────────────────────
@@ -109,6 +135,7 @@ public class AddTransactionFragment extends Fragment {
         resetCalculator();
         updateTabUI();
         filterCategories();
+        updateSelectorLabels();
         // Transfer không cần chọn danh mục — hiện panel ngay
         if (type == TransactionType.TRANSFER) {
             binding.layoutBottomPanel.setVisibility(View.VISIBLE);
@@ -166,13 +193,20 @@ public class AddTransactionFragment extends Fragment {
         binding.btn7.setOnClickListener(digitListener);
         binding.btn8.setOnClickListener(digitListener);
         binding.btn9.setOnClickListener(digitListener);
-        binding.btnDot.setOnClickListener(v -> appendDigit("."));
+        // VND không có số lẻ nên phím này nhập nhanh ba số 0
+        binding.btnDot.setText(CurrencyFormatter.isVnd() ? "000" : ".");
+        binding.btnDot.setOnClickListener(v -> appendDigit(CurrencyFormatter.isVnd() ? "000" : "."));
 
         binding.btnPlus.setOnClickListener(v -> pressOperator("+"));
         binding.btnMinus.setOnClickListener(v -> pressOperator("−"));
 
         binding.btnBackspace.setOnClickListener(v -> {
-            if (displayValue.length() > 1) {
+            if (pendingOperator != null && isNewInput) {
+                // Chưa nhập số thứ hai: xóa phép tính, quay lại số đầu
+                displayValue = formatNumber(pendingValue);
+                pendingOperator = null;
+                isNewInput = false;
+            } else if (displayValue.length() > 1) {
                 displayValue = displayValue.substring(0, displayValue.length() - 1);
             } else {
                 displayValue = "0";
@@ -185,6 +219,7 @@ public class AddTransactionFragment extends Fragment {
     }
 
     private void appendDigit(String digit) {
+        if (digit.equals("000") && (isNewInput || displayValue.equals("0"))) return;
         if (isNewInput) {
             displayValue = digit.equals(".") ? "0." : digit;
             isNewInput = false;
@@ -193,7 +228,7 @@ public class AddTransactionFragment extends Fragment {
             if (displayValue.equals("0") && !digit.equals(".")) {
                 displayValue = digit;
             } else {
-                if (displayValue.length() >= 12) return;
+                if (displayValue.length() + digit.length() > 12) return;
                 displayValue += digit;
             }
         }
@@ -235,18 +270,18 @@ public class AddTransactionFragment extends Fragment {
     }
 
     private void updateDisplay() {
-        if (pendingOperator != null) {
-            if (isNewInput) {
-                // Vừa ấn toán tử: "100000 +"
-                binding.tvAmountDisplay.setText(formatNumber(pendingValue) + " " + pendingOperator);
-            } else {
-                // Đang nhập số thứ 2: "100000 + 200000"
-                binding.tvAmountDisplay.setText(
-                        formatNumber(pendingValue) + " " + pendingOperator + " " + displayValue);
-            }
-        } else {
-            binding.tvAmountDisplay.setText(displayValue);
-        }
+        String text = pendingOperator == null ? grouped(displayValue)
+                : grouped(formatNumber(pendingValue)) + " " + pendingOperator
+                        + (isNewInput ? "" : " " + grouped(displayValue));
+        binding.tvAmountDisplay.setText(text);
+    }
+
+    /** 1500000 → 1.500.000; giữ nguyên phần thập phân đang gõ dở. */
+    private static String grouped(String number) {
+        int dot = number.indexOf('.');
+        String whole = dot < 0 ? number : number.substring(0, dot);
+        String fraction = dot < 0 ? "" : "," + number.substring(dot + 1);
+        return whole.replaceAll("(?<=\\d)(?=(\\d{3})+$)", ".") + fraction;
     }
 
     private void resetCalculator() {
@@ -258,7 +293,7 @@ public class AddTransactionFragment extends Fragment {
     }
 
     private String formatNumber(double v) {
-        return v == (long) v ? String.valueOf((long) v) : String.valueOf(v);
+        return BigDecimal.valueOf(v).stripTrailingZeros().toPlainString();
     }
 
     private void pickDate() {
@@ -267,30 +302,88 @@ public class AddTransactionFragment extends Fragment {
         new DatePickerDialog(requireContext(), (dp, y, m, d) -> {
             cal.set(y, m, d);
             selectedDate = cal.getTimeInMillis();
-            Toast.makeText(requireContext(),
-                    "Ngày: " + DateUtils.formatDate(selectedDate), Toast.LENGTH_SHORT).show();
+            updateDateLabel();
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH),
                 cal.get(Calendar.DAY_OF_MONTH)).show();
     }
 
-    private void showAccountSelector() {
+    private void updateDateLabel() {
+        LocalDate date = DateUtils.toLocalDate(selectedDate);
+        binding.btnToday.setText(date.equals(LocalDate.now()) ? "Hôm nay" : DateUtils.formatDate(date));
+    }
+
+    private void updateSelectorLabels() {
+        boolean transfer = selectedType == TransactionType.TRANSFER;
+        binding.btnSelectAccount.setText(selectedAccount != null ? selectedAccount.getName() : "Tài khoản");
+        binding.btnSelectToAccount.setText(selectedToAccount != null ? selectedToAccount.getName() : "Chọn ví nhận");
+        binding.btnSelectToAccount.setVisibility(transfer ? View.VISIBLE : View.GONE);
+        binding.ivTransferArrow.setVisibility(transfer ? View.VISIBLE : View.GONE);
+        binding.btnRepeat.setText(repeat == null ? "Không lặp lại" : "Lặp " + repeat.label.toLowerCase());
+    }
+
+    private void showAccountSelector(boolean destination) {
         if (accountList.isEmpty()) {
             Toast.makeText(requireContext(), "Chưa có tài khoản nào", Toast.LENGTH_SHORT).show();
             return;
         }
-        String[] names = accountList.stream()
-                .map(Account::getName).toArray(String[]::new);
-        int currentIndex = selectedAccount != null ? accountList.indexOf(selectedAccount) : 0;
-
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Chọn tài khoản")
-                .setSingleChoiceItems(names, currentIndex, (dialog, which) -> {
-                    selectedAccount = accountList.get(which);
-                    binding.tvSelectedAccount.setText(selectedAccount.getName());
+        String[] names = accountList.stream().map(Account::getName).toArray(String[]::new);
+        int current = accountList.indexOf(destination ? selectedToAccount : selectedAccount);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(destination ? "Chuyển đến" : "Chọn tài khoản")
+                .setSingleChoiceItems(names, current, (dialog, which) -> {
+                    if (destination) selectedToAccount = accountList.get(which);
+                    else selectedAccount = accountList.get(which);
+                    updateSelectorLabels();
                     dialog.dismiss();
                 })
                 .setNegativeButton("Hủy", null)
                 .show();
+    }
+
+    private void showRepeatSelector() {
+        Frequency[] values = Frequency.values();
+        String[] labels = new String[values.length + 1];
+        labels[0] = "Không lặp lại";
+        for (int i = 0; i < values.length; i++) labels[i + 1] = values[i].label;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Lặp lại")
+                .setSingleChoiceItems(labels, repeat == null ? 0 : repeat.ordinal() + 1, (dialog, which) -> {
+                    repeat = which == 0 ? null : values[which - 1];
+                    updateSelectorLabels();
+                    dialog.dismiss();
+                    if (repeat != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+                    }
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    /** Điền form khi sửa, chỉ chạy một lần khi giao dịch, ví và danh mục đều đã tải. */
+    private void fillPendingEdit() {
+        if (pendingEdit == null || accountList.isEmpty() || allCategories.isEmpty()) return;
+        Transaction t = pendingEdit;
+        pendingEdit = null;
+        selectTab(t.getType());
+        for (Category c : allCategories) {
+            if (c.getId() == t.getCategoryId()) {
+                selectedCategory = c;
+                categoryAdapter.setSelectedCategory(c.getId());
+            }
+        }
+        selectedToAccount = null;
+        for (Account a : accountList) {
+            if (a.getId() == t.getAccountId()) selectedAccount = a;
+            if (t.getToAccountId() != null && a.getId() == t.getToAccountId()) selectedToAccount = a;
+        }
+        selectedDate = t.getDate();
+        displayValue = formatNumber(t.getAmount());
+        isNewInput = false;
+        binding.etNote.setText(t.getNote());
+        updateDisplay();
+        updateDateLabel();
+        updateSelectorLabels();
+        showBottomPanel();
     }
 
     // ── Save ───────────────────────────────────────────────────────────────────
@@ -310,18 +403,37 @@ public class AddTransactionFragment extends Fragment {
             return;
         }
 
+        if (selectedType == TransactionType.TRANSFER) {
+            if (selectedToAccount == null) {
+                Toast.makeText(requireContext(), "Vui lòng chọn ví nhận", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (selectedToAccount.getId() == selectedAccount.getId()) {
+                Toast.makeText(requireContext(), "Ví nhận phải khác ví chuyển", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
         Transaction transaction = new Transaction();
+        if (editingId != 0) {
+            Transaction original = viewModel.getSelectedTransaction().getValue();
+            if (original == null) return;
+            transaction.setId(editingId);
+            transaction.setCreatedAt(original.getCreatedAt());
+        }
         transaction.setAmount(amount);
         transaction.setType(selectedType);
         transaction.setNote(binding.etNote.getText() != null
                 ? binding.etNote.getText().toString().trim() : "");
         transaction.setDate(selectedDate);
-        transaction.setAccountId(selectedAccount != null
-                ? selectedAccount.getId() : accountList.get(0).getId());
+        transaction.setAccountId(selectedAccount.getId());
+        if (selectedType == TransactionType.TRANSFER) {
+            transaction.setToAccountId(selectedToAccount.getId());
+        }
         if (selectedCategory != null) {
             transaction.setCategoryId(selectedCategory.getId());
         }
-        viewModel.saveTransaction(transaction);
+        viewModel.saveTransaction(transaction, repeat);
     }
 
     // ── Observe ────────────────────────────────────────────────────────────────
@@ -330,6 +442,7 @@ public class AddTransactionFragment extends Fragment {
         viewModel.getCategories().observe(getViewLifecycleOwner(), categories -> {
             allCategories = categories != null ? categories : new ArrayList<>();
             filterCategories();
+            fillPendingEdit();
         });
 
         viewModel.getAccounts().observe(getViewLifecycleOwner(), accounts -> {
@@ -337,15 +450,19 @@ public class AddTransactionFragment extends Fragment {
             // Mặc định chọn tài khoản đầu tiên
             if (!accountList.isEmpty() && selectedAccount == null) {
                 selectedAccount = accountList.get(0);
-                binding.tvSelectedAccount.setText(selectedAccount.getName());
+                updateSelectorLabels();
             }
+            fillPendingEdit();
         });
 
-        viewModel.getSaveSuccess().observe(getViewLifecycleOwner(), success -> {
-            if (Boolean.TRUE.equals(success)) {
-                Toast.makeText(requireContext(), "Đã lưu giao dịch", Toast.LENGTH_SHORT).show();
-                Navigation.findNavController(requireView()).navigateUp();
-            }
+        viewModel.getSelectedTransaction().observe(getViewLifecycleOwner(), t -> {
+            pendingEdit = t;
+            fillPendingEdit();
+        });
+
+        viewModel.getDone().observe(getViewLifecycleOwner(), message -> {
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            Navigation.findNavController(requireView()).navigateUp();
         });
 
         viewModel.getError().observe(getViewLifecycleOwner(), err -> {

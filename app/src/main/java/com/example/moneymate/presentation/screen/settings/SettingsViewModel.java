@@ -1,18 +1,29 @@
 package com.example.moneymate.presentation.screen.settings;
 
+import android.net.Uri;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.moneymate.data.export.BackupManager;
 import com.example.moneymate.data.local.preferences.UserPreferences;
+
+import com.example.moneymate.presentation.screen.lock.AppLock;
+import com.example.moneymate.util.CurrencyFormatter;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 
 @HiltViewModel
 public class SettingsViewModel extends ViewModel {
     private final UserPreferences userPreferences;
+    private final AppLock appLock;
+    private final BackupManager backupManager;
 
     private final MutableLiveData<String> currency = new MutableLiveData<>();
     private final MutableLiveData<String> theme = new MutableLiveData<>();
@@ -20,9 +31,15 @@ public class SettingsViewModel extends ViewModel {
     private final MutableLiveData<Boolean> appLockEnabled = new MutableLiveData<>();
     private final MutableLiveData<Boolean> pinSaved = new MutableLiveData<>();
 
+    private final MutableLiveData<String> message = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> restored = new MutableLiveData<>();
+    private final CompositeDisposable disposables = new CompositeDisposable();
+
     @Inject
-    public SettingsViewModel(UserPreferences userPreferences) {
+    public SettingsViewModel(UserPreferences userPreferences, AppLock appLock, BackupManager backupManager) {
         this.userPreferences = userPreferences;
+        this.appLock = appLock;
+        this.backupManager = backupManager;
         loadSettings();
     }
 
@@ -35,6 +52,7 @@ public class SettingsViewModel extends ViewModel {
 
     public void setCurrency(String curr) {
         userPreferences.setCurrency(curr);
+        CurrencyFormatter.setCurrency(curr);
         currency.setValue(curr);
     }
 
@@ -55,15 +73,41 @@ public class SettingsViewModel extends ViewModel {
 
     public void savePin(String pin) {
         userPreferences.setPin(pin);
+        appLock.unlock(); // người vừa đặt PIN không phải nhập lại ngay
+        setAppLockEnabled(true);
         pinSaved.setValue(true);
-    }
-
-    public boolean verifyPin(String pin) {
-        return userPreferences.verifyPin(pin);
     }
 
     public boolean hasPin() {
         return userPreferences.hasPin();
+    }
+
+    public void onPinSavedHandled() { pinSaved.setValue(false); }
+
+    public void backup(Uri uri) {
+        disposables.add(backupManager.backup(uri)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(() -> message.setValue("Đã sao lưu dữ liệu"),
+                        t -> message.setValue("Sao lưu thất bại: " + t.getMessage())));
+    }
+
+    public void restore(Uri uri) {
+        disposables.add(backupManager.restore(uri)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(() -> restored.setValue(true),
+                        t -> message.setValue("Khôi phục thất bại: " + t.getMessage())));
+    }
+
+    public LiveData<String> getMessage() { return message; }
+    public void onMessageShown() { message.setValue(null); }
+    public LiveData<Boolean> getRestored() { return restored; }
+
+    @Override
+    protected void onCleared() {
+        disposables.clear();
+        super.onCleared();
     }
 
     public LiveData<String> getCurrency() { return currency; }

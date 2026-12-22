@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/color_background">
+    android:orientation="vertical">
 
     <!-- Header: Hủy | Thêm -->
     <LinearLayout
@@ -28,7 +28,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Thêm"
+            android:id="@+id/tv_screen_title"
+            android:text="Thêm giao dịch"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="@color/color_on_surface"
@@ -106,46 +107,26 @@
         android:visibility="gone"
         android:background="@color/color_surface">
 
-        <!-- Amount display -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:background="@color/color_surface_variant">
-
-            <ImageView
-                android:id="@+id/btn_select_account"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@android:drawable/ic_menu_manage"
-                android:tint="@color/color_on_surface_secondary"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?attr/selectableItemBackgroundBorderless" />
-
-            <TextView
-                android:id="@+id/tv_selected_account"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Tiền mặt"
-                android:textSize="13sp"
-                android:textColor="@color/color_on_surface_secondary"
-                android:layout_marginStart="8dp"
-                android:ellipsize="end"
-                android:maxLines="1" />
-
-            <TextView
-                android:id="@+id/tv_amount_display"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0"
-                android:textSize="30sp"
-                android:textStyle="bold"
-                android:textColor="@color/color_on_surface" />
-        </LinearLayout>
+        <!-- Tài khoản và số tiền -->
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="8dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_select_account" app:icon="@drawable/ic_wallet"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="48dp" android:maxWidth="180dp" android:maxLines="1" android:ellipsize="end" android:text="Tài khoản" />
+                <ImageView android:id="@+id/iv_transfer_arrow" android:layout_width="20dp" android:layout_height="20dp"
+                    android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right" android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_select_to_account"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="48dp" android:maxWidth="180dp" android:maxLines="1" android:ellipsize="end" android:text="Chọn ví nhận" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_repeat" app:icon="@drawable/ic_repeat"
+                    style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="48dp" android:maxWidth="180dp" android:maxLines="1" android:ellipsize="end" android:text="Không lặp lại" />
+            </LinearLayout>
+        </HorizontalScrollView>
+        <TextView android:id="@+id/tv_amount_display"
+            android:layout_width="match_parent" android:layout_height="52dp"
+            android:background="@color/color_surface_variant" android:gravity="center_vertical|end"
+            android:maxLines="1" android:paddingHorizontal="16dp" android:text="0"
+            android:fontFeatureSettings="tnum" android:textColor="@color/color_on_surface" android:textStyle="bold"
+            app:autoSizeTextType="uniform" app:autoSizeMinTextSize="16sp" app:autoSizeMaxTextSize="30sp" />
 
         <!-- Note input -->
         <LinearLayout
@@ -159,7 +140,7 @@
                 android:id="@+id/et_note"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Ghi chú :  Nhập ghi chú..."
+                android:hint="Ghi chú"
                 android:textSize="14sp"
                 android:textColor="@color/color_on_surface"
                 android:textColorHint="@color/color_on_surface_secondary"
@@ -177,34 +158,34 @@
 
             <!-- Row 1: 7 8 9 Hôm nay -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal">
-                <Button android:id="@+id/btn_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="7" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="8" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="9" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_today" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Hôm nay" android:textSize="11sp" android:textColor="@color/color_primary" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="7" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="8" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="9" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_today" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="Hôm nay" android:textSize="11sp" android:textColor="@color/color_primary" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
             </LinearLayout>
 
             <!-- Row 2: 4 5 6 + -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal">
-                <Button android:id="@+id/btn_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="4" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="5" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="6" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_plus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="+" android:textSize="24sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="4" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="5" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="6" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_plus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="+" android:textSize="24sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
             </LinearLayout>
 
             <!-- Row 3: 1 2 3 - -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal">
-                <Button android:id="@+id/btn_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="1" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="2" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="3" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_minus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="−" android:textSize="24sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="1" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="2" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="3" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_minus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="−" android:textSize="24sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
             </LinearLayout>
 
             <!-- Row 4: , 0 ⌫ ✓ -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal">
-                <Button android:id="@+id/btn_dot" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="," android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="0" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_backspace" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="⌫" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
-                <Button android:id="@+id/btn_confirm" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="✓" android:textSize="24sp" android:textColor="@color/white" android:background="@drawable/bg_calc_key_confirm" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_dot" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="," android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="0" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_backspace" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="⌫" android:contentDescription="Xóa một số" android:textSize="20sp" android:textColor="@color/color_on_surface" android:background="@drawable/bg_calc_key" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn_confirm" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="✓" android:contentDescription="Lưu giao dịch" android:textSize="24sp" android:textColor="@color/color_on_primary" android:background="@drawable/bg_calc_key_confirm" android:layout_margin="2dp" style="?android:attr/borderlessButtonStyle" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

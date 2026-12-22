@@ -33,7 +33,8 @@ public class AccountAdapter extends ListAdapter<Account, AccountAdapter.ViewHold
             }
             @Override
             public boolean areContentsTheSame(@NonNull Account a, @NonNull Account b) {
-                return a.getBalance() == b.getBalance() && a.getName().equals(b.getName());
+                return a.getBalance() == b.getBalance() && a.getName().equals(b.getName())
+                    && a.getType().equals(b.getType());
             }
         };
 
@@ -60,8 +61,8 @@ public class AccountAdapter extends ListAdapter<Account, AccountAdapter.ViewHold
 
         void bind(Account account, OnItemClickListener listener) {
             binding.tvAccountName.setText(account.getName());
-            binding.tvAccountBalance.setText(CurrencyFormatter.formatVnd(account.getBalance()));
-            binding.tvAccountType.setText(account.getType().name());
+            binding.tvAccountBalance.setText(CurrencyFormatter.format(account.getBalance()));
+            binding.tvAccountType.setText(account.getType().label);
             binding.getRoot().setOnClickListener(v -> listener.onItemClick(account));
         }
     }

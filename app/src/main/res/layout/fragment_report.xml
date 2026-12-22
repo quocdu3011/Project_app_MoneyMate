@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
-
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -13,123 +11,178 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            app:menu="@menu/menu_report"
             app:title="Báo cáo" />
     </com.google.android.material.appbar.AppBarLayout>
-
-    <!-- Month selector -->
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chips_period"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        app:singleSelection="true" app:selectionRequired="true">
+        <com.google.android.material.chip.Chip android:id="@+id/chip_week" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tuần" />
+        <com.google.android.material.chip.Chip android:id="@+id/chip_month" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tháng" android:checked="true" />
+        <com.google.android.material.chip.Chip android:id="@+id/chip_year" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Năm" />
+        <com.google.android.material.chip.Chip android:id="@+id/chip_custom" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tùy chọn" />
+    </com.google.android.material.chip.ChipGroup>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center"
-        android:padding="8dp">
-
-        <ImageButton
-            android:id="@+id/btn_prev_month"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_media_previous"
-            android:background="?attr/selectableItemBackgroundBorderless" />
-
-        <TextView
-            android:id="@+id/tv_month_year"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tháng 5/2026"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:paddingHorizontal="16dp" />
-
-        <ImageButton
-            android:id="@+id/btn_next_month"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_media_next"
-            android:background="?attr/selectableItemBackgroundBorderless" />
+        android:orientation="horizontal">
+        <ImageButton android:id="@+id/btn_prev_month"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kỳ trước" android:src="@drawable/ic_chevron_left" />
+        <TextView android:id="@+id/tv_month_year"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minWidth="180dp" android:gravity="center"
+            android:textAppearance="@style/TextAppearance.MoneyMate.Section" />
+        <ImageButton android:id="@+id/btn_next_month"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kỳ sau" android:src="@drawable/ic_chevron_right" />
     </LinearLayout>
-
     <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="32dp">
+<com.google.android.material.card.MaterialCardView
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" >
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Thu nhập" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_total_income" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" android:textColor="@color/color_income" />
+<TextView android:id="@+id/tv_income_change" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:textAppearance="@style/TextAppearance.MoneyMate.Caption" android:layout_marginTop="2dp" />
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Chi tiêu" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_total_expense" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" android:textColor="@color/color_expense" />
+<TextView android:id="@+id/tv_expense_change" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:textAppearance="@style/TextAppearance.MoneyMate.Caption" android:layout_marginTop="2dp" />
+</LinearLayout>
+</LinearLayout><View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/color_divider" android:layout_marginVertical="12dp" /><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" >
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Chênh lệch" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_net" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Tỷ lệ tiết kiệm" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_savings_rate" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" />
 
-            <!-- Income/Expense summary -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
+</LinearLayout>
+</LinearLayout><TextView android:id="@+id/tv_comparison_note" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:textAppearance="@style/TextAppearance.MoneyMate.Caption" android:layout_marginTop="12dp" />
+</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
+<TextView android:id="@+id/tv_report_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:gravity="center" android:padding="48dp" android:visibility="gone"
+    android:text="Chưa có giao dịch trong kỳ này" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<LinearLayout android:id="@+id/layout_details" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<com.google.android.material.card.MaterialCardView android:id="@+id/card_insights"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Nhận xét" android:textAppearance="@style/TextAppearance.MoneyMate.Section" android:layout_marginBottom="8dp" /><TextView android:id="@+id/tv_insights" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:textAppearance="@style/TextAppearance.MoneyMate.Caption" android:lineSpacingExtra="4dp" android:textColor="@color/color_on_surface" android:textSize="14sp" />
+</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
+<com.google.android.material.card.MaterialCardView
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" >
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Chi trung bình/ngày" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_average" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" />
 
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardBackgroundColor="@color/color_income_bg">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Thu nhập" android:textColor="@color/color_income" />
-                        <TextView android:id="@+id/tv_total_income"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="0 ₫" android:textStyle="bold" android:textColor="@color/color_income"
-                            android:textSize="16sp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Số giao dịch" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" />
 
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="8dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardBackgroundColor="@color/color_expense_bg">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Chi tiêu" android:textColor="@color/color_expense" />
-                        <TextView android:id="@+id/tv_total_expense"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="0 ₫" android:textStyle="bold" android:textColor="@color/color_expense"
-                            android:textSize="16sp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+</LinearLayout>
+</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="16dp" >
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Ngày chi nhiều nhất" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_peak_amount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" />
+<TextView android:id="@+id/tv_peak_day" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:textAppearance="@style/TextAppearance.MoneyMate.Caption" android:layout_marginTop="2dp" />
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_weight="1" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Dự báo chi cuối kỳ" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" />
+<TextView android:id="@+id/tv_forecast" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="0 ₫" android:textAppearance="@style/TextAppearance.MoneyMate.Amount" />
 
-            <!-- Pie Chart -->
-            <com.github.mikephil.charting.charts.PieChart
-                android:id="@+id/pie_chart"
-                android:layout_width="match_parent"
-                android:layout_height="280dp"
-                android:layout_marginBottom="16dp" />
-
-            <!-- Bar Chart -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Chi tiêu theo danh mục"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:layout_marginBottom="8dp" />
-
-            <com.github.mikephil.charting.charts.BarChart
-                android:id="@+id/bar_chart"
-                android:layout_width="match_parent"
-                android:layout_height="220dp" />
-
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
+<com.google.android.material.card.MaterialCardView
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Thu và chi theo thời gian" android:textAppearance="@style/TextAppearance.MoneyMate.Section" android:layout_marginBottom="8dp" /><com.github.mikephil.charting.charts.BarChart android:id="@+id/bar_chart" android:layout_width="match_parent" android:layout_height="220dp" />
+</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
+<com.google.android.material.card.MaterialCardView
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" >
+<TextView android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="Theo danh mục" android:textAppearance="@style/TextAppearance.MoneyMate.Section" android:layout_weight="1" />
+<com.google.android.material.chip.Chip android:id="@+id/chip_expense" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Chi" android:checked="true" />
+<com.google.android.material.chip.Chip android:id="@+id/chip_income" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thu" />
+</LinearLayout><com.github.mikephil.charting.charts.PieChart android:id="@+id/pie_chart" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginVertical="8dp" /><TextView android:id="@+id/tv_categories_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="Không có dữ liệu" android:textAppearance="@style/TextAppearance.MoneyMate.Caption" android:gravity="center" android:padding="24dp" /><LinearLayout android:id="@+id/list_categories" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
+<com.google.android.material.card.MaterialCardView android:id="@+id/card_top"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Khoản chi lớn nhất" android:textAppearance="@style/TextAppearance.MoneyMate.Section" android:layout_marginBottom="8dp" /><LinearLayout android:id="@+id/list_top" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
+<com.google.android.material.card.MaterialCardView android:id="@+id/card_accounts"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="Chi theo tài khoản" android:textAppearance="@style/TextAppearance.MoneyMate.Section" android:layout_marginBottom="8dp" /><LinearLayout android:id="@+id/list_accounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
+</LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

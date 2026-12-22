@@ -45,11 +45,11 @@ public class BudgetFragment extends Fragment {
         setupMonthNavigation();
         observeViewModel();
 
-        binding.fabAddBudget.setOnClickListener(v -> showAddBudgetDialog());
+        binding.fabAddBudget.setOnClickListener(v -> openDialog(0));
     }
 
     private void setupRecyclerView() {
-        budgetAdapter = new BudgetAdapter();
+        budgetAdapter = new BudgetAdapter(budget -> openDialog(budget.getId()));
         binding.rvBudgets.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvBudgets.setAdapter(budgetAdapter);
     }
@@ -82,8 +82,8 @@ public class BudgetFragment extends Fragment {
             budgetAdapter.submitList(budgets);
             double totalBudget = budgets.stream().mapToDouble(b -> b.getAmount()).sum();
             double totalSpent = budgets.stream().mapToDouble(b -> b.getSpent()).sum();
-            binding.tvTotalBudget.setText(CurrencyFormatter.formatVnd(totalBudget));
-            binding.tvTotalSpent.setText(CurrencyFormatter.formatVnd(totalSpent));
+            binding.tvTotalBudget.setText(CurrencyFormatter.format(totalBudget));
+            binding.tvTotalSpent.setText(CurrencyFormatter.format(totalSpent));
             int progress = totalBudget > 0 ? (int) ((totalSpent / totalBudget) * 100) : 0;
             binding.progressTotal.setProgress(Math.min(progress, 100));
         });
@@ -98,8 +98,8 @@ public class BudgetFragment extends Fragment {
         budgetAdapter.setCategoryMap(map);
     }
 
-    private void showAddBudgetDialog() {
-        new AddEditBudgetDialog().show(getChildFragmentManager(), "AddEditBudgetDialog");
+    private void openDialog(long id) {
+        AddEditBudgetDialog.create(id).show(getChildFragmentManager(), "AddEditBudgetDialog");
     }
 
     @Override

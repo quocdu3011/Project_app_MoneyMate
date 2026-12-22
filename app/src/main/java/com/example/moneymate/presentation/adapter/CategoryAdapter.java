@@ -10,6 +10,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.moneymate.databinding.ItemCategoryBinding;
 import com.example.moneymate.domain.model.Category;
+import com.example.moneymate.util.CategoryIcons;
+
+import java.util.Objects;
 
 public class CategoryAdapter extends ListAdapter<Category, CategoryAdapter.ViewHolder> {
 
@@ -32,7 +35,8 @@ public class CategoryAdapter extends ListAdapter<Category, CategoryAdapter.ViewH
             }
             @Override
             public boolean areContentsTheSame(@NonNull Category a, @NonNull Category b) {
-                return a.getName().equals(b.getName()) && a.getColor().equals(b.getColor());
+                return a.getName().equals(b.getName()) && Objects.equals(a.getColor(), b.getColor())
+                    && Objects.equals(a.getIcon(), b.getIcon());
             }
         };
 
@@ -59,10 +63,7 @@ public class CategoryAdapter extends ListAdapter<Category, CategoryAdapter.ViewH
 
         void bind(Category category, OnItemClickListener listener) {
             binding.tvCategoryName.setText(category.getName());
-            try {
-                binding.viewColorDot.setBackgroundColor(
-                    android.graphics.Color.parseColor(category.getColor()));
-            } catch (Exception ignored) {}
+            CategoryIcons.bind(binding.tvIcon, category);
             binding.getRoot().setOnClickListener(v -> listener.onItemClick(category));
         }
     }

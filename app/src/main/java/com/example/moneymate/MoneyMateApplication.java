@@ -10,6 +10,10 @@ import androidx.work.WorkManager;
 
 import com.example.moneymate.data.local.database.AppDatabase;
 import com.example.moneymate.data.local.database.DatabaseSeeder;
+import com.example.moneymate.data.local.preferences.UserPreferences;
+import com.example.moneymate.util.Constants;
+import com.example.moneymate.util.CurrencyFormatter;
+import com.example.moneymate.util.ThemeApplier;
 import com.example.moneymate.worker.RecurringTransactionWorker;
 
 import java.util.concurrent.TimeUnit;
@@ -27,9 +31,14 @@ public class MoneyMateApplication extends Application implements Configuration.P
     @Inject
     AppDatabase database;
 
+    @Inject
+    UserPreferences preferences;
+
     @Override
     public void onCreate() {
         super.onCreate();
+        ThemeApplier.apply(preferences.getTheme());
+        CurrencyFormatter.setCurrency(preferences.getCurrency());
         seedDatabase();
         scheduleRecurringWork();
     }
@@ -43,7 +52,7 @@ public class MoneyMateApplication extends Application implements Configuration.P
                 RecurringTransactionWorker.class, 1, TimeUnit.DAYS)
                 .build();
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-                "recurring_transaction_work",
+                Constants.WORK_RECURRING,
                 ExistingPeriodicWorkPolicy.KEEP,
                 recurringWork);
     }

@@ -11,9 +11,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.moneymate.R;
 import com.example.moneymate.databinding.ItemCategoryGridBinding;
 import com.example.moneymate.domain.model.Category;
+import com.example.moneymate.util.CategoryIcons;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Objects;
 
 public class CategoryGridAdapter extends ListAdapter<Category, CategoryGridAdapter.ViewHolder> {
 
@@ -23,29 +23,6 @@ public class CategoryGridAdapter extends ListAdapter<Category, CategoryGridAdapt
 
     private final OnCategoryClickListener listener;
     private long selectedCategoryId = -1;
-
-    private static final Map<String, String> ICON_MAP = new HashMap<>();
-    static {
-        ICON_MAP.put("ic_food", "🍜");
-        ICON_MAP.put("ic_transport", "🚗");
-        ICON_MAP.put("ic_shopping", "🛒");
-        ICON_MAP.put("ic_home", "🏠");
-        ICON_MAP.put("ic_bill", "⚡");
-        ICON_MAP.put("ic_entertainment", "🎮");
-        ICON_MAP.put("ic_education", "📚");
-        ICON_MAP.put("ic_health", "🏥");
-        ICON_MAP.put("ic_clothes", "👔");
-        ICON_MAP.put("ic_travel", "✈️");
-        ICON_MAP.put("ic_pet", "🐕");
-        ICON_MAP.put("ic_beauty", "💄");
-        ICON_MAP.put("ic_other", "🔧");
-        ICON_MAP.put("ic_salary", "💰");
-        ICON_MAP.put("ic_bonus", "💵");
-        ICON_MAP.put("ic_invest", "📈");
-        ICON_MAP.put("ic_business", "🏪");
-        ICON_MAP.put("ic_gift", "🎁");
-        ICON_MAP.put("ic_category", "📂");
-    }
 
     public CategoryGridAdapter(OnCategoryClickListener listener) {
         super(DIFF_CALLBACK);
@@ -60,7 +37,7 @@ public class CategoryGridAdapter extends ListAdapter<Category, CategoryGridAdapt
             }
             @Override
             public boolean areContentsTheSame(@NonNull Category a, @NonNull Category b) {
-                return a.getName().equals(b.getName());
+                return a.getName().equals(b.getName()) && Objects.equals(a.getIcon(), b.getIcon());
             }
         };
 
@@ -92,9 +69,7 @@ public class CategoryGridAdapter extends ListAdapter<Category, CategoryGridAdapt
 
         void bind(Category category, OnCategoryClickListener listener, long selectedId) {
             binding.tvCategoryName.setText(category.getName());
-            String emoji = ICON_MAP.containsKey(category.getIcon())
-                    ? ICON_MAP.get(category.getIcon()) : "📂";
-            binding.tvCategoryIcon.setText(emoji);
+            binding.tvCategoryIcon.setText(CategoryIcons.emoji(category));
 
             boolean isSelected = category.getId() == selectedId;
             binding.flIconBg.setBackgroundResource(isSelected

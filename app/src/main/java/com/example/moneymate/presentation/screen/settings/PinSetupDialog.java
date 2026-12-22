@@ -7,11 +7,12 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.moneymate.databinding.DialogPinSetupBinding;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -32,12 +33,13 @@ public class PinSetupDialog extends DialogFragment {
 
         viewModel.getPinSaved().observe(this, saved -> {
             if (Boolean.TRUE.equals(saved)) {
-                Toast.makeText(requireContext(), "Đã lưu mã PIN", Toast.LENGTH_SHORT).show();
+                viewModel.onPinSavedHandled();
+                Toast.makeText(requireContext(), "Đã đặt mã PIN và bật khóa ứng dụng", Toast.LENGTH_SHORT).show();
                 dismiss();
             }
         });
 
-        return new AlertDialog.Builder(requireContext())
+        return new MaterialAlertDialogBuilder(requireContext())
                 .setView(binding.getRoot())
                 .create();
     }

@@ -20,12 +20,6 @@ public interface AccountDao {
     @Query("SELECT * FROM accounts ORDER BY isDefault DESC, name ASC")
     Flowable<List<AccountEntity>> getAllAccounts();
 
-    @Query("SELECT * FROM accounts WHERE id = :id")
-    Single<AccountEntity> getAccountById(long id);
-
-    @Query("SELECT * FROM accounts WHERE isDefault = 1 LIMIT 1")
-    Single<AccountEntity> getDefaultAccount();
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     Single<Long> insert(AccountEntity account);
 
@@ -35,6 +29,4 @@ public interface AccountDao {
     @Delete
     Completable delete(AccountEntity account);
 
-    @Query("UPDATE accounts SET balance = :newBalance WHERE id = :accountId")
-    Completable updateBalance(long accountId, double newBalance);
 }

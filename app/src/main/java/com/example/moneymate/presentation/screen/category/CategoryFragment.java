@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -41,7 +42,7 @@ public class CategoryFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(CategoryViewModel.class);
 
-        adapter = new CategoryAdapter(category -> {});
+        adapter = new CategoryAdapter(category -> openDialog(category.getId()));
         binding.rvCategories.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvCategories.setAdapter(adapter);
 
@@ -58,7 +59,8 @@ public class CategoryFragment extends Fragment {
 
         viewModel.getCategories().observe(getViewLifecycleOwner(), categories -> filterCategories());
 
-        binding.fabAddCategory.setOnClickListener(v -> showAddCategoryDialog());
+        binding.toolbar.setNavigationOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+        binding.fabAddCategory.setOnClickListener(v -> openDialog(0));
     }
 
     private void filterCategories() {
@@ -70,8 +72,8 @@ public class CategoryFragment extends Fragment {
         adapter.submitList(filtered);
     }
 
-    private void showAddCategoryDialog() {
-        new AddEditCategoryDialog().show(getChildFragmentManager(), "AddEditCategoryDialog");
+    private void openDialog(long id) {
+        AddEditCategoryDialog.create(id, currentType).show(getChildFragmentManager(), "AddEditCategoryDialog");
     }
 
     @Override

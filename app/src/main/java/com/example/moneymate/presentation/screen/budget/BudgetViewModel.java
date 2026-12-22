@@ -17,6 +17,7 @@ import javax.inject.Inject;
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.SerialDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 @HiltViewModel
@@ -24,6 +25,8 @@ public class BudgetViewModel extends ViewModel {
     private final BudgetRepository budgetRepository;
     private final CategoryRepository categoryRepository;
     private final CompositeDisposable disposables = new CompositeDisposable();
+    // Đổi tháng thì hủy truy vấn của tháng cũ, tránh số liệu cũ ghi đè số liệu mới.
+    private final SerialDisposable budgetQuery = new SerialDisposable();
 
     private final MutableLiveData<List<Budget>> budgets = new MutableLiveData<>();
     private final MutableLiveData<List<Category>> categories = new MutableLiveData<>();
@@ -37,12 +40,13 @@ public class BudgetViewModel extends ViewModel {
     public BudgetViewModel(BudgetRepository budgetRepository, CategoryRepository categoryRepository) {
         this.budgetRepository = budgetRepository;
         this.categoryRepository = categoryRepository;
+        disposables.add(budgetQuery);
         loadBudgets();
         loadCategories();
     }
 
     public void loadBudgets() {
-        disposables.add(
+        budgetQuery.set(
             budgetRepository.getBudgetsByMonthYear(currentMonth, currentYear)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -88,6 +92,7 @@ public class BudgetViewModel extends ViewModel {
     public int getCurrentYear() { return currentYear; }
     public LiveData<List<Budget>> getBudgets() { return budgets; }
     public LiveData<List<Category>> getCategories() { return categories; }
+    public void onSaveHandled() { saveSuccess.setValue(false); }
     public LiveData<Boolean> getSaveSuccess() { return saveSuccess; }
     public LiveData<String> getError() { return error; }
 

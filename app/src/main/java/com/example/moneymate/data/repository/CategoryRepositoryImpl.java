@@ -3,7 +3,6 @@ package com.example.moneymate.data.repository;
 import com.example.moneymate.data.local.database.dao.CategoryDao;
 import com.example.moneymate.data.mapper.CategoryMapper;
 import com.example.moneymate.domain.model.Category;
-import com.example.moneymate.domain.model.enums.TransactionType;
 import com.example.moneymate.domain.repository.CategoryRepository;
 
 import java.util.List;
@@ -26,12 +25,6 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     @Override
     public Flowable<List<Category>> getAllCategories() {
         return categoryDao.getAllCategories()
-                .map(entities -> entities.stream().map(CategoryMapper::toDomain).collect(Collectors.toList()));
-    }
-
-    @Override
-    public Flowable<List<Category>> getCategoriesByType(TransactionType type) {
-        return categoryDao.getCategoriesByType(type)
                 .map(entities -> entities.stream().map(CategoryMapper::toDomain).collect(Collectors.toList()));
     }
 

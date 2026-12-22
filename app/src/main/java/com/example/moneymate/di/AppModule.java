@@ -6,6 +6,7 @@ import com.example.moneymate.data.local.database.AppDatabase;
 import com.example.moneymate.data.local.database.dao.AccountDao;
 import com.example.moneymate.data.local.database.dao.BudgetDao;
 import com.example.moneymate.data.local.database.dao.CategoryDao;
+import com.example.moneymate.data.local.database.dao.GoalDao;
 import com.example.moneymate.data.local.database.dao.RecurringTransactionDao;
 import com.example.moneymate.data.local.database.dao.TransactionDao;
 
@@ -49,6 +50,12 @@ public class AppModule {
     @Singleton
     public BudgetDao provideBudgetDao(AppDatabase db) {
         return db.budgetDao();
+    }
+
+    @Provides
+    @Singleton
+    public GoalDao provideGoalDao(AppDatabase db) {
+        return db.goalDao();
     }
 
     @Provides

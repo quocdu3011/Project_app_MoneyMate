@@ -4,7 +4,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.AppBarLayout
@@ -15,7 +14,8 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:title="Tài khoản"
-            app:navigationIcon="@drawable/ic_back" />
+            app:navigationIcon="@drawable/ic_back"
+            app:navigationContentDescription="Quay lại" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <com.google.android.material.card.MaterialCardView
@@ -46,11 +46,15 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_accounts"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:padding="8dp"
         android:paddingBottom="88dp"
         android:clipToPadding="false" />
@@ -62,6 +66,6 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:contentDescription="Thêm tài khoản"
-        app:srcCompat="@android:drawable/ic_input_add" />
-
+        app:srcCompat="@drawable/ic_add" />
+    </FrameLayout>
 </LinearLayout>

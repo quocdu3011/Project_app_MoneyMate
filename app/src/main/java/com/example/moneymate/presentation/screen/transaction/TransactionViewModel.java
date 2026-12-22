@@ -1,153 +1,117 @@
 package com.example.moneymate.presentation.screen.transaction;
 
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.moneymate.domain.BudgetAlert;
 import com.example.moneymate.domain.model.Account;
 import com.example.moneymate.domain.model.Category;
+import com.example.moneymate.domain.model.RecurringTransaction;
 import com.example.moneymate.domain.model.Transaction;
-import com.example.moneymate.domain.model.enums.TransactionType;
+import com.example.moneymate.domain.model.enums.Frequency;
 import com.example.moneymate.domain.repository.AccountRepository;
-import com.example.moneymate.domain.repository.BudgetRepository;
 import com.example.moneymate.domain.repository.CategoryRepository;
+import com.example.moneymate.domain.repository.RecurringTransactionRepository;
 import com.example.moneymate.domain.repository.TransactionRepository;
 import com.example.moneymate.util.DateUtils;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Completable;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
+/** Dùng cho màn hình thêm, sửa và xem chi tiết một giao dịch. */
 @HiltViewModel
 public class TransactionViewModel extends ViewModel {
     private final TransactionRepository transactionRepository;
-    private final AccountRepository accountRepository;
-    private final CategoryRepository categoryRepository;
-    private final BudgetRepository budgetRepository;
+    private final RecurringTransactionRepository recurringRepository;
+    private final BudgetAlert budgetAlert;
     private final CompositeDisposable disposables = new CompositeDisposable();
 
-    private final MutableLiveData<List<Transaction>> transactions = new MutableLiveData<>();
     private final MutableLiveData<List<Account>> accounts = new MutableLiveData<>();
     private final MutableLiveData<List<Category>> categories = new MutableLiveData<>();
-    private final MutableLiveData<Boolean> saveSuccess = new MutableLiveData<>();
-    private final MutableLiveData<String> error = new MutableLiveData<>();
     private final MutableLiveData<Transaction> selectedTransaction = new MutableLiveData<>();
+    /** Thông báo khi lưu hoặc xóa xong; màn hình đóng lại khi nhận được. */
+    private final MutableLiveData<String> done = new MutableLiveData<>();
+    private final MutableLiveData<String> error = new MutableLiveData<>();
+    private boolean busy;
 
     @Inject
     public TransactionViewModel(TransactionRepository transactionRepository,
                                 AccountRepository accountRepository,
                                 CategoryRepository categoryRepository,
-                                BudgetRepository budgetRepository) {
+                                RecurringTransactionRepository recurringRepository,
+                                BudgetAlert budgetAlert) {
         this.transactionRepository = transactionRepository;
-        this.accountRepository = accountRepository;
-        this.categoryRepository = categoryRepository;
-        this.budgetRepository = budgetRepository;
-        loadTransactions();
-        loadAccounts();
-        loadCategories();
-    }
-
-    private void loadTransactions() {
-        disposables.add(
-            transactionRepository.getAllTransactions()
+        this.recurringRepository = recurringRepository;
+        this.budgetAlert = budgetAlert;
+        disposables.add(accountRepository.getAllAccounts()
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(transactions::setValue, t -> error.setValue(t.getMessage()))
-        );
-    }
-
-    private void loadAccounts() {
-        disposables.add(
-            accountRepository.getAllAccounts()
+                .subscribe(accounts::setValue, t -> error.setValue(t.getMessage())));
+        disposables.add(categoryRepository.getAllCategories()
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(accounts::setValue, t -> error.setValue(t.getMessage()))
-        );
+                .subscribe(categories::setValue, t -> error.setValue(t.getMessage())));
     }
 
-    private void loadCategories() {
-        disposables.add(
-            categoryRepository.getAllCategories()
+    public void loadTransaction(long id) {
+        disposables.add(transactionRepository.getTransactionById(id)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(categories::setValue, t -> error.setValue(t.getMessage()))
-        );
+                .subscribe(selectedTransaction::setValue, t -> error.setValue(t.getMessage())));
     }
 
-    public void saveTransaction(Transaction transaction) {
+    /** Thêm mới khi id = 0, ngược lại là sửa. repeat khác null thì tạo thêm lịch định kỳ. */
+    public void saveTransaction(Transaction transaction, @Nullable Frequency repeat) {
         long now = DateUtils.now();
-        transaction.setCreatedAt(now);
         transaction.setUpdatedAt(now);
+        if (transaction.getId() != 0) {
+            run(transactionRepository.update(transaction).toSingleDefault("Đã cập nhật giao dịch"));
+            return;
+        }
+        transaction.setCreatedAt(now);
+        Completable save = transactionRepository.insert(transaction)
+                .flatMapCompletable(id -> repeat == null ? Completable.complete() : schedule(id, transaction, repeat));
+        run(save.andThen(budgetAlert.check(transaction).onErrorComplete()
+                .map(alert -> "Đã lưu. " + alert).defaultIfEmpty("Đã lưu giao dịch")));
+    }
 
-        disposables.add(
-            transactionRepository.insert(transaction)
-                .flatMapCompletable(id -> {
-                    transaction.setId(id);
-
-                    // Cập nhật số dư tài khoản
-                    io.reactivex.rxjava3.core.Completable updateBalance =
-                        accountRepository.getAccountById(transaction.getAccountId())
-                            .flatMapCompletable(account -> {
-                                double newBalance = transaction.getType() == TransactionType.INCOME
-                                    ? account.getBalance() + transaction.getAmount()
-                                    : account.getBalance() - transaction.getAmount();
-                                return accountRepository.updateBalance(account.getId(), newBalance);
-                            });
-
-                    // Cập nhật budget.spent nếu là CHI TIÊU và có danh mục
-                    io.reactivex.rxjava3.core.Completable updateBudget =
-                        io.reactivex.rxjava3.core.Completable.complete();
-                    if (transaction.getType() == TransactionType.EXPENSE
-                            && transaction.getCategoryId() > 0) {
-                        int month = com.example.moneymate.util.DateUtils.getCurrentMonth();
-                        int year = com.example.moneymate.util.DateUtils.getCurrentYear();
-                        updateBudget = budgetRepository
-                            .getBudgetByCategoryAndMonthYear(transaction.getCategoryId(), month, year)
-                            .flatMapCompletable(budget -> {
-                                double newSpent = budget.getSpent() + transaction.getAmount();
-                                return budgetRepository.updateSpent(
-                                    transaction.getCategoryId(), month, year, newSpent);
-                            })
-                            .onErrorComplete(); // bỏ qua nếu chưa có budget
-                    }
-
-                    return updateBalance.andThen(updateBudget);
-                })
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(() -> saveSuccess.setValue(true), t -> error.setValue(t.getMessage()))
-        );
+    private Completable schedule(long id, Transaction t, Frequency repeat) {
+        long next = DateUtils.nextOccurrence(t.getDate(), repeat, t.getDate());
+        // Ngày bắt đầu nằm trong quá khứ thì ghi luôn các kỳ đã qua.
+        return recurringRepository.insert(new RecurringTransaction(0, id, repeat, t.getDate(), null, next, true))
+                .flatMap(ignored -> recurringRepository.processDue(DateUtils.endOfDay(LocalDate.now())))
+                .ignoreElement();
     }
 
     public void deleteTransaction(Transaction transaction) {
-        disposables.add(
-            transactionRepository.delete(transaction)
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(() -> {}, t -> error.setValue(t.getMessage()))
-        );
+        run(transactionRepository.delete(transaction).toSingleDefault("Đã xóa giao dịch"));
     }
 
-    public LiveData<List<Transaction>> getTransactions() { return transactions; }
+    private void run(Single<String> work) {
+        if (busy) return; // chặn bấm lưu hai lần
+        busy = true;
+        disposables.add(work.subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .doFinally(() -> busy = false)
+                .subscribe(done::setValue, t -> error.setValue(t.getMessage())));
+    }
+
     public LiveData<List<Account>> getAccounts() { return accounts; }
     public LiveData<List<Category>> getCategories() { return categories; }
-    public LiveData<Boolean> getSaveSuccess() { return saveSuccess; }
-    public LiveData<String> getError() { return error; }
     public LiveData<Transaction> getSelectedTransaction() { return selectedTransaction; }
-
-    public void loadTransaction(long id) {
-        disposables.add(
-            transactionRepository.getTransactionById(id)
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(selectedTransaction::setValue, t -> error.setValue(t.getMessage()))
-        );
-    }
+    public LiveData<String> getDone() { return done; }
+    public LiveData<String> getError() { return error; }
 
     @Override
     protected void onCleared() {

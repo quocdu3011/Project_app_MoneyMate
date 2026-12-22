@@ -1,102 +1,85 @@
 package com.example.moneymate.worker;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 
 import androidx.annotation.NonNull;
+import androidx.core.app.NotificationCompat;
 import androidx.hilt.work.HiltWorker;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import com.example.moneymate.R;
+import com.example.moneymate.domain.BudgetAlert;
 import com.example.moneymate.domain.model.Transaction;
-import com.example.moneymate.domain.model.RecurringTransaction;
-import com.example.moneymate.domain.model.enums.Frequency;
-import com.example.moneymate.domain.repository.AccountRepository;
 import com.example.moneymate.domain.repository.RecurringTransactionRepository;
-import com.example.moneymate.domain.repository.TransactionRepository;
-import com.example.moneymate.domain.model.enums.TransactionType;
+import com.example.moneymate.presentation.MainActivity;
 import com.example.moneymate.util.DateUtils;
 
-import java.util.Calendar;
+import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import dagger.assisted.Assisted;
 import dagger.assisted.AssistedInject;
-import io.reactivex.rxjava3.schedulers.Schedulers;
 
 @HiltWorker
 public class RecurringTransactionWorker extends Worker {
+    private static final String CHANNEL = "recurring";
+
     private final RecurringTransactionRepository recurringRepo;
-    private final TransactionRepository transactionRepo;
-    private final AccountRepository accountRepo;
+    private final BudgetAlert budgetAlert;
 
     @AssistedInject
     public RecurringTransactionWorker(
             @Assisted @NonNull Context context,
             @Assisted @NonNull WorkerParameters params,
             RecurringTransactionRepository recurringRepo,
-            TransactionRepository transactionRepo,
-            AccountRepository accountRepo) {
+            BudgetAlert budgetAlert) {
         super(context, params);
         this.recurringRepo = recurringRepo;
-        this.transactionRepo = transactionRepo;
-        this.accountRepo = accountRepo;
+        this.budgetAlert = budgetAlert;
     }
 
     @NonNull
     @Override
     public Result doWork() {
+        List<Transaction> created;
         try {
-            long today = DateUtils.getStartOfDay(System.currentTimeMillis());
-            List<RecurringTransaction> dueList = recurringRepo
-                    .getDueTransactions(today)
-                    .subscribeOn(Schedulers.io())
-                    .blockingGet();
-
-            for (RecurringTransaction recurring : dueList) {
-                Transaction template = transactionRepo
-                        .getTransactionById(recurring.getTransactionId())
-                        .subscribeOn(Schedulers.io())
-                        .blockingGet();
-
-                Transaction newTx = new Transaction();
-                newTx.setAmount(template.getAmount());
-                newTx.setType(template.getType());
-                newTx.setNote(template.getNote());
-                newTx.setAccountId(template.getAccountId());
-                newTx.setCategoryId(template.getCategoryId());
-                newTx.setDate(System.currentTimeMillis());
-                newTx.setCreatedAt(System.currentTimeMillis());
-                newTx.setUpdatedAt(System.currentTimeMillis());
-
-                transactionRepo.insert(newTx).subscribeOn(Schedulers.io()).blockingGet();
-
-                accountRepo.getAccountById(template.getAccountId())
-                        .subscribeOn(Schedulers.io())
-                        .flatMapCompletable(account -> {
-                            double newBalance = template.getType() == TransactionType.INCOME
-                                    ? account.getBalance() + template.getAmount()
-                                    : account.getBalance() - template.getAmount();
-                            return accountRepo.updateBalance(account.getId(), newBalance);
-                        }).subscribeOn(Schedulers.io()).blockingAwait();
-
-                recurring.setNextOccurrence(calculateNext(recurring));
-                recurringRepo.update(recurring).subscribeOn(Schedulers.io()).blockingAwait();
-            }
-            return Result.success();
+            created = recurringRepo.processDue(DateUtils.endOfDay(LocalDate.now())).blockingGet();
         } catch (Exception e) {
-            return Result.failure();
+            return Result.retry();
         }
+        if (!created.isEmpty()) notifyCreated(created);
+        return Result.success();
     }
 
-    private long calculateNext(RecurringTransaction recurring) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(recurring.getNextOccurrence());
-        switch (recurring.getFrequency()) {
-            case DAILY:   cal.add(Calendar.DAY_OF_YEAR, 1); break;
-            case WEEKLY:  cal.add(Calendar.WEEK_OF_YEAR, 1); break;
-            case MONTHLY: cal.add(Calendar.MONTH, 1); break;
-            case YEARLY:  cal.add(Calendar.YEAR, 1); break;
+    private void notifyCreated(List<Transaction> created) {
+        Set<String> lines = new LinkedHashSet<>();
+        lines.add("Đã ghi " + created.size() + " giao dịch định kỳ");
+        for (Transaction t : created) {
+            String alert = budgetAlert.check(t).onErrorComplete().blockingGet();
+            if (alert != null) lines.add(alert);
         }
-        return cal.getTimeInMillis();
+        Context context = getApplicationContext();
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(
+                CHANNEL, "Giao dịch định kỳ", NotificationManager.IMPORTANCE_DEFAULT));
+        PendingIntent open = PendingIntent.getActivity(context, 0,
+                new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        String text = String.join("\n", lines);
+        // Android tự bỏ qua thông báo nếu người dùng chưa cấp quyền.
+        manager.notify(1, new NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_repeat)
+                .setContentTitle("MoneyMate")
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build());
     }
 }

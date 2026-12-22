@@ -15,6 +15,7 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
@@ -42,13 +43,19 @@ public class CategoryViewModel extends ViewModel {
         );
     }
 
+    /** Thêm mới khi id = 0, ngược lại là sửa. */
     public void saveCategory(Category category) {
-        category.setCreatedAt(DateUtils.now());
+        Completable save;
+        if (category.getId() == 0) {
+            category.setCreatedAt(DateUtils.now());
+            save = categoryRepository.insert(category).ignoreElement();
+        } else {
+            save = categoryRepository.update(category);
+        }
         disposables.add(
-            categoryRepository.insert(category)
-                .subscribeOn(Schedulers.io())
+            save.subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(id -> saveSuccess.setValue(true), t -> error.setValue(t.getMessage()))
+                .subscribe(() -> saveSuccess.setValue(true), t -> error.setValue(t.getMessage()))
         );
     }
 
@@ -62,6 +69,7 @@ public class CategoryViewModel extends ViewModel {
     }
 
     public LiveData<List<Category>> getCategories() { return categories; }
+    public void onSaveHandled() { saveSuccess.setValue(false); }
     public LiveData<Boolean> getSaveSuccess() { return saveSuccess; }
     public LiveData<String> getError() { return error; }
 

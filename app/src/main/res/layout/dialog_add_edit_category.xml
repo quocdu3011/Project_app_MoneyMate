@@ -6,6 +6,7 @@
     android:padding="20dp">
 
     <TextView
+        android:id="@+id/tv_dialog_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Thêm danh mục"
@@ -18,7 +19,7 @@
         android:layout_height="wrap_content"
         android:hint="Tên danh mục"
         android:layout_marginBottom="12dp"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/et_category_name"
             android:layout_width="match_parent"
@@ -59,6 +60,20 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:text="Biểu tượng"
+        android:textStyle="bold"
+        android:layout_marginBottom="4dp" />
+
+    <Spinner
+        android:id="@+id/spinner_category_icon"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/spinner_background" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:text="Màu sắc"
         android:textStyle="bold"
         android:layout_marginBottom="4dp" />
@@ -69,6 +84,15 @@
         android:layout_height="48dp"
         android:layout_marginBottom="16dp"
         android:background="@drawable/spinner_background" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_delete"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="Xóa"
+        android:textColor="@color/color_expense"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -82,7 +106,7 @@
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
             android:text="Hủy"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+            style="@style/Widget.Material3.Button.OutlinedButton" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_save_category"

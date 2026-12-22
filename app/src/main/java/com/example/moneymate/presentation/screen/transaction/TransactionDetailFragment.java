@@ -8,16 +8,23 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
+import com.example.moneymate.R;
 import com.example.moneymate.databinding.FragmentTransactionDetailBinding;
+import com.example.moneymate.domain.model.Account;
+import com.example.moneymate.domain.model.Category;
 import com.example.moneymate.domain.model.Transaction;
 import com.example.moneymate.domain.model.enums.TransactionType;
 import com.example.moneymate.util.CurrencyFormatter;
 import com.example.moneymate.util.DateUtils;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.util.List;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -45,58 +52,76 @@ public class TransactionDetailFragment extends Fragment {
         binding.toolbar.setNavigationOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
+        binding.toolbar.setOnMenuItemClickListener(item -> {
+            Bundle args = new Bundle();
+            args.putLong("transactionId", transactionId);
+            Navigation.findNavController(view).navigate(R.id.addTransactionFragment, args);
+            return true;
+        });
+
         if (transactionId != -1) {
             viewModel.loadTransaction(transactionId);
         }
 
-        viewModel.getSelectedTransaction().observe(getViewLifecycleOwner(), this::bindTransaction);
+        viewModel.getSelectedTransaction().observe(getViewLifecycleOwner(), t -> bindTransaction());
+        viewModel.getCategories().observe(getViewLifecycleOwner(), c -> bindTransaction());
+        viewModel.getAccounts().observe(getViewLifecycleOwner(), a -> bindTransaction());
+        viewModel.getDone().observe(getViewLifecycleOwner(), message -> {
+            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+            Navigation.findNavController(view).navigateUp();
+        });
+        viewModel.getError().observe(getViewLifecycleOwner(), message ->
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show());
 
         binding.btnDeleteTransaction.setOnClickListener(v -> confirmDelete());
     }
 
-    private void bindTransaction(Transaction transaction) {
-        if (transaction == null) return;
-
-        String amount = CurrencyFormatter.formatVnd(transaction.getAmount());
-        if (transaction.getType() == TransactionType.INCOME) {
+    private void bindTransaction() {
+        Transaction t = viewModel.getSelectedTransaction().getValue();
+        if (t == null) return;
+        String amount = CurrencyFormatter.format(t.getAmount());
+        int color;
+        if (t.getType() == TransactionType.INCOME) {
             binding.tvDetailAmount.setText("+" + amount);
-            binding.tvDetailAmount.setTextColor(0xFF4CAF50);
-            binding.tvDetailType.setText("THU NHẬP");
-        } else if (transaction.getType() == TransactionType.EXPENSE) {
+            binding.tvDetailType.setText("Thu nhập");
+            color = R.color.color_income;
+        } else if (t.getType() == TransactionType.EXPENSE) {
             binding.tvDetailAmount.setText("-" + amount);
-            binding.tvDetailAmount.setTextColor(0xFFF44336);
-            binding.tvDetailType.setText("CHI TIÊU");
+            binding.tvDetailType.setText("Chi tiêu");
+            color = R.color.color_expense;
         } else {
             binding.tvDetailAmount.setText(amount);
-            binding.tvDetailAmount.setTextColor(0xFF2196F3);
-            binding.tvDetailType.setText("CHUYỂN KHOẢN");
+            binding.tvDetailType.setText("Chuyển khoản");
+            color = R.color.color_transfer;
         }
+        binding.tvDetailAmount.setTextColor(ContextCompat.getColor(requireContext(), color));
+        binding.tvDetailDate.setText(DateUtils.formatDate(t.getDate()));
+        binding.tvDetailNote.setText(t.getNote());
 
-        binding.tvDetailDate.setText(DateUtils.formatDate(transaction.getDate()));
-        binding.tvDetailNote.setText(transaction.getNote() != null ? transaction.getNote() : "");
+        String category = "—";
+        List<Category> categories = viewModel.getCategories().getValue();
+        if (categories != null) {
+            for (Category c : categories) if (c.getId() == t.getCategoryId()) category = c.getName();
+        }
+        binding.tvDetailCategory.setText(category);
+        binding.tvDetailAccount.setText(accountName(t.getAccountId()));
+        boolean transfer = t.getType() == TransactionType.TRANSFER;
+        binding.rowToAccount.setVisibility(transfer ? View.VISIBLE : View.GONE);
+        binding.tvDetailToAccount.setText(accountName(t.getToAccountId()));
+    }
 
-        // Load category and account names
-        viewModel.getCategories().observe(getViewLifecycleOwner(), categories -> {
-            if (categories == null) return;
-            categories.stream()
-                    .filter(c -> c.getId() == transaction.getCategoryId())
-                    .findFirst()
-                    .ifPresent(c -> binding.tvDetailCategory.setText(c.getName()));
-        });
-
-        viewModel.getAccounts().observe(getViewLifecycleOwner(), accounts -> {
-            if (accounts == null) return;
-            accounts.stream()
-                    .filter(a -> a.getId() == transaction.getAccountId())
-                    .findFirst()
-                    .ifPresent(a -> binding.tvDetailAccount.setText(a.getName()));
-        });
+    private String accountName(@Nullable Long id) {
+        List<Account> accounts = viewModel.getAccounts().getValue();
+        if (id != null && accounts != null) {
+            for (Account a : accounts) if (a.getId() == id) return a.getName();
+        }
+        return "—";
     }
 
     private void confirmDelete() {
-        new AlertDialog.Builder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Xóa giao dịch")
-                .setMessage("Bạn có chắc muốn xóa giao dịch này không?")
+                .setMessage("Số dư ví sẽ được hoàn lại. Nếu giao dịch này có lịch định kỳ, lịch đó cũng dừng.")
                 .setPositiveButton("Xóa", (dialog, which) -> deleteTransaction())
                 .setNegativeButton("Hủy", null)
                 .show();
@@ -106,8 +131,6 @@ public class TransactionDetailFragment extends Fragment {
         Transaction transaction = viewModel.getSelectedTransaction().getValue();
         if (transaction != null) {
             viewModel.deleteTransaction(transaction);
-            Toast.makeText(requireContext(), "Đã xóa giao dịch", Toast.LENGTH_SHORT).show();
-            Navigation.findNavController(requireView()).navigateUp();
         }
     }
 

@@ -4,6 +4,7 @@ import com.example.moneymate.data.local.database.dao.BudgetDao;
 import com.example.moneymate.data.mapper.BudgetMapper;
 import com.example.moneymate.domain.model.Budget;
 import com.example.moneymate.domain.repository.BudgetRepository;
+import com.example.moneymate.util.DateUtils;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -24,14 +25,9 @@ public class BudgetRepositoryImpl implements BudgetRepository {
 
     @Override
     public Flowable<List<Budget>> getBudgetsByMonthYear(int month, int year) {
-        return budgetDao.getBudgetsByMonthYear(month, year)
+        return budgetDao.getBudgets(month, year,
+                        DateUtils.getStartOfMonth(month, year), DateUtils.getEndOfMonth(month, year))
                 .map(entities -> entities.stream().map(BudgetMapper::toDomain).collect(Collectors.toList()));
-    }
-
-    @Override
-    public Single<Budget> getBudgetByCategoryAndMonthYear(long categoryId, int month, int year) {
-        return budgetDao.getBudgetByCategoryAndMonthYear(categoryId, month, year)
-                .map(BudgetMapper::toDomain);
     }
 
     @Override
@@ -40,17 +36,7 @@ public class BudgetRepositoryImpl implements BudgetRepository {
     }
 
     @Override
-    public Completable update(Budget budget) {
-        return budgetDao.update(BudgetMapper.toEntity(budget));
-    }
-
-    @Override
     public Completable delete(Budget budget) {
         return budgetDao.delete(BudgetMapper.toEntity(budget));
-    }
-
-    @Override
-    public Completable updateSpent(long categoryId, int month, int year, double spent) {
-        return budgetDao.updateSpent(categoryId, month, year, spent);
     }
 }

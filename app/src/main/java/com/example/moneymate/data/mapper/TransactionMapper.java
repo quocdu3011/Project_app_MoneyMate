@@ -12,6 +12,7 @@ public class TransactionMapper {
         t.setType(entity.getType());
         t.setNote(entity.getNote());
         t.setAccountId(entity.getAccountId());
+        t.setToAccountId(entity.getToAccountId());
         t.setCategoryId(entity.getCategoryId() != null ? entity.getCategoryId() : 0);
         t.setDate(entity.getDate());
         t.setCreatedAt(entity.getCreatedAt());
@@ -27,6 +28,7 @@ public class TransactionMapper {
         entity.setType(domain.getType());
         entity.setNote(domain.getNote());
         entity.setAccountId(domain.getAccountId());
+        entity.setToAccountId(domain.getToAccountId());
         entity.setCategoryId(domain.getCategoryId() > 0 ? domain.getCategoryId() : null);
         entity.setDate(domain.getDate());
         entity.setCreatedAt(domain.getCreatedAt());

@@ -10,9 +10,6 @@ import io.reactivex.rxjava3.core.Single;
 
 public interface BudgetRepository {
     Flowable<List<Budget>> getBudgetsByMonthYear(int month, int year);
-    Single<Budget> getBudgetByCategoryAndMonthYear(long categoryId, int month, int year);
     Single<Long> insert(Budget budget);
-    Completable update(Budget budget);
     Completable delete(Budget budget);
-    Completable updateSpent(long categoryId, int month, int year, double spent);
 }

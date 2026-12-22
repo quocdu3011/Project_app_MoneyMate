@@ -6,22 +6,24 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="8dp"
     android:layout_marginVertical="4dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="1dp">
+    app:cardCornerRadius="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp"
+        android:padding="12dp"
         android:gravity="center_vertical">
 
-        <View
-            android:id="@+id/view_color_dot"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+        <TextView
+            android:id="@+id/tv_icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_marginEnd="12dp"
-            android:background="@drawable/circle_shape" />
+            android:background="@drawable/bg_category_circle"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/tv_category_name"
@@ -32,10 +34,10 @@
             android:textSize="15sp" />
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@android:drawable/ic_menu_more"
-            android:contentDescription="Tùy chọn" />
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

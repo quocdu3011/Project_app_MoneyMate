@@ -1,6 +1,5 @@
 package com.example.moneymate.presentation.adapter;
 
-import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -20,10 +19,16 @@ import java.util.Map;
 
 public class BudgetAdapter extends ListAdapter<Budget, BudgetAdapter.ViewHolder> {
 
+    public interface OnItemClickListener {
+        void onItemClick(Budget budget);
+    }
+
+    private final OnItemClickListener listener;
     private Map<Long, String> categoryMap = new HashMap<>();
 
-    public BudgetAdapter() {
+    public BudgetAdapter(OnItemClickListener listener) {
         super(DIFF_CALLBACK);
+        this.listener = listener;
     }
 
     public void setCategoryMap(Map<Long, String> map) {
@@ -54,6 +59,7 @@ public class BudgetAdapter extends ListAdapter<Budget, BudgetAdapter.ViewHolder>
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         holder.bind(getItem(position), categoryMap);
+        holder.itemView.setOnClickListener(v -> listener.onItemClick(getItem(holder.getBindingAdapterPosition())));
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
@@ -71,17 +77,16 @@ public class BudgetAdapter extends ListAdapter<Budget, BudgetAdapter.ViewHolder>
 
             int percent = budget.getAmount() > 0
                 ? (int) ((budget.getSpent() / budget.getAmount()) * 100) : 0;
-            percent = Math.min(percent, 100);
             binding.tvBudgetPercent.setText(percent + "%");
-            binding.progressBudget.setProgress(percent);
+            binding.progressBudget.setProgress(Math.min(percent, 100));
 
             int colorRes = percent >= 100 ? R.color.color_expense
                 : percent >= 80 ? R.color.color_warning : R.color.color_primary;
-            binding.progressBudget.setProgressTintList(
-                ColorStateList.valueOf(ContextCompat.getColor(binding.getRoot().getContext(), colorRes)));
+            binding.progressBudget.setIndicatorColor(ContextCompat.getColor(binding.getRoot().getContext(), colorRes));
 
-            binding.tvBudgetSpent.setText("Đã chi: " + CurrencyFormatter.formatVnd(budget.getSpent()));
-            binding.tvBudgetTotal.setText("Hạn mức: " + CurrencyFormatter.formatVnd(budget.getAmount()));
+            binding.tvBudgetSpent.setText(CurrencyFormatter.format(budget.getSpent()) + " / " + CurrencyFormatter.format(budget.getAmount()));
+            double left = budget.getAmount() - budget.getSpent();
+            binding.tvBudgetTotal.setText((left >= 0 ? "Còn " : "Vượt ") + CurrencyFormatter.format(Math.abs(left)));
         }
     }
 }

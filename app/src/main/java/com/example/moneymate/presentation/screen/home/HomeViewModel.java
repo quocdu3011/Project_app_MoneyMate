@@ -4,7 +4,10 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.moneymate.data.local.preferences.UserPreferences;
+import com.example.moneymate.domain.model.Account;
 import com.example.moneymate.domain.model.Category;
+import com.example.moneymate.domain.model.CategoryTotal;
 import com.example.moneymate.domain.model.Transaction;
 import com.example.moneymate.domain.model.enums.TransactionType;
 import com.example.moneymate.domain.repository.AccountRepository;
@@ -18,14 +21,16 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.functions.Consumer;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 @HiltViewModel
 public class HomeViewModel extends ViewModel {
-    private final TransactionRepository transactionRepository;
-    private final AccountRepository accountRepository;
-    private final CategoryRepository categoryRepository;
+    private static final int RECENT_COUNT = 10;
+
+    private final UserPreferences preferences;
     private final CompositeDisposable disposables = new CompositeDisposable();
 
     private final MutableLiveData<List<Transaction>> recentTransactions = new MutableLiveData<>();
@@ -33,93 +38,53 @@ public class HomeViewModel extends ViewModel {
     private final MutableLiveData<Double> monthlyIncome = new MutableLiveData<>(0.0);
     private final MutableLiveData<Double> monthlyExpense = new MutableLiveData<>(0.0);
     private final MutableLiveData<List<Category>> categories = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> balanceHidden = new MutableLiveData<>();
     private final MutableLiveData<String> error = new MutableLiveData<>();
 
     @Inject
     public HomeViewModel(TransactionRepository transactionRepository,
                          AccountRepository accountRepository,
-                         CategoryRepository categoryRepository) {
-        this.transactionRepository = transactionRepository;
-        this.accountRepository = accountRepository;
-        this.categoryRepository = categoryRepository;
-        loadData();
+                         CategoryRepository categoryRepository,
+                         UserPreferences preferences) {
+        this.preferences = preferences;
+        balanceHidden.setValue(preferences.isBalanceHidden());
+        int month = DateUtils.getCurrentMonth(), year = DateUtils.getCurrentYear();
+        observe(transactionRepository.getRecentTransactions(RECENT_COUNT), recentTransactions::setValue);
+        observe(transactionRepository.getCategoryTotals(
+                DateUtils.getStartOfMonth(month, year), DateUtils.getEndOfMonth(month, year)), this::setMonthTotals);
+        observe(accountRepository.getAllAccounts(), accounts ->
+                totalBalance.setValue(accounts.stream().mapToDouble(Account::getBalance).sum()));
+        observe(categoryRepository.getAllCategories(), categories::setValue);
     }
 
-    private void loadData() {
-        loadRecentTransactions();
-        loadMonthlyTotals();
-        loadTotalBalance();
-        loadCategories();
-    }
-
-    private void loadRecentTransactions() {
-        disposables.add(
-            transactionRepository.getAllTransactions()
-                .subscribeOn(Schedulers.io())
+    private <T> void observe(Flowable<T> source, Consumer<T> onNext) {
+        disposables.add(source.subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                    transactions -> recentTransactions.setValue(
-                        transactions.size() > 20 ? transactions.subList(0, 20) : transactions),
-                    throwable -> error.setValue(throwable.getMessage())
-                )
-        );
+                .subscribe(onNext, t -> error.setValue(t.getMessage())));
     }
 
-    // Dùng Flowable (getTransactionsByDateRange) để tự động cập nhật khi có giao dịch mới
-    private void loadMonthlyTotals() {
-        int month = DateUtils.getCurrentMonth();
-        int year = DateUtils.getCurrentYear();
-        long start = DateUtils.getStartOfMonth(month, year);
-        long end = DateUtils.getEndOfMonth(month, year);
-
-        disposables.add(
-            transactionRepository.getTransactionsByDateRange(start, end)
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(transactions -> {
-                    double income = transactions.stream()
-                        .filter(t -> t.getType() == TransactionType.INCOME)
-                        .mapToDouble(Transaction::getAmount).sum();
-                    double expense = transactions.stream()
-                        .filter(t -> t.getType() == TransactionType.EXPENSE)
-                        .mapToDouble(Transaction::getAmount).sum();
-                    monthlyIncome.setValue(income);
-                    monthlyExpense.setValue(expense);
-                }, throwable -> error.setValue(throwable.getMessage()))
-        );
+    private void setMonthTotals(List<CategoryTotal> totals) {
+        double income = 0, expense = 0;
+        for (CategoryTotal t : totals) {
+            if (t.type == TransactionType.INCOME) income += t.total;
+            else if (t.type == TransactionType.EXPENSE) expense += t.total;
+        }
+        monthlyIncome.setValue(income);
+        monthlyExpense.setValue(expense);
     }
 
-    private void loadTotalBalance() {
-        disposables.add(
-            accountRepository.getAllAccounts()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                    accounts -> {
-                        double total = accounts.stream().mapToDouble(a -> a.getBalance()).sum();
-                        totalBalance.setValue(total);
-                    },
-                    throwable -> error.setValue(throwable.getMessage())
-                )
-        );
+    public void toggleBalance() {
+        boolean hidden = !preferences.isBalanceHidden();
+        preferences.setBalanceHidden(hidden);
+        balanceHidden.setValue(hidden);
     }
-
-    private void loadCategories() {
-        disposables.add(
-            categoryRepository.getAllCategories()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(categories::setValue, t -> error.setValue(t.getMessage()))
-        );
-    }
-
-    public void refresh() { loadData(); }
 
     public LiveData<List<Transaction>> getRecentTransactions() { return recentTransactions; }
     public LiveData<Double> getTotalBalance() { return totalBalance; }
     public LiveData<Double> getMonthlyIncome() { return monthlyIncome; }
     public LiveData<Double> getMonthlyExpense() { return monthlyExpense; }
     public LiveData<List<Category>> getCategories() { return categories; }
+    public LiveData<Boolean> getBalanceHidden() { return balanceHidden; }
     public LiveData<String> getError() { return error; }
 
     @Override

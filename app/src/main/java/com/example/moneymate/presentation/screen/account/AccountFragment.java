@@ -5,6 +5,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -35,7 +37,7 @@ public class AccountFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(AccountViewModel.class);
 
-        adapter = new AccountAdapter(account -> {});
+        adapter = new AccountAdapter(account -> openDialog(account.getId()));
         binding.rvAccounts.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvAccounts.setAdapter(adapter);
 
@@ -43,15 +45,18 @@ public class AccountFragment extends Fragment {
             adapter.submitList(accounts));
 
         viewModel.getTotalBalance().observe(getViewLifecycleOwner(), total ->
-            binding.tvTotalAssets.setText(CurrencyFormatter.formatVnd(total)));
+            binding.tvTotalAssets.setText(CurrencyFormatter.format(total)));
 
-        binding.fabAddAccount.setOnClickListener(v -> showAddAccountDialog());
+        viewModel.getError().observe(getViewLifecycleOwner(), message ->
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show());
+
+        binding.fabAddAccount.setOnClickListener(v -> openDialog(0));
         binding.toolbar.setNavigationOnClickListener(v ->
             Navigation.findNavController(v).navigateUp());
     }
 
-    private void showAddAccountDialog() {
-        new AddEditAccountDialog().show(getChildFragmentManager(), "AddEditAccountDialog");
+    private void openDialog(long id) {
+        AddEditAccountDialog.create(id).show(getChildFragmentManager(), "AddEditAccountDialog");
     }
 
     @Override

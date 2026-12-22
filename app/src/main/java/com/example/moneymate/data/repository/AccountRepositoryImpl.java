@@ -29,16 +29,6 @@ public class AccountRepositoryImpl implements AccountRepository {
     }
 
     @Override
-    public Single<Account> getAccountById(long id) {
-        return accountDao.getAccountById(id).map(AccountMapper::toDomain);
-    }
-
-    @Override
-    public Single<Account> getDefaultAccount() {
-        return accountDao.getDefaultAccount().map(AccountMapper::toDomain);
-    }
-
-    @Override
     public Single<Long> insert(Account account) {
         return accountDao.insert(AccountMapper.toEntity(account));
     }
@@ -53,8 +43,4 @@ public class AccountRepositoryImpl implements AccountRepository {
         return accountDao.delete(AccountMapper.toEntity(account));
     }
 
-    @Override
-    public Completable updateBalance(long accountId, double newBalance) {
-        return accountDao.updateBalance(accountId, newBalance);
-    }
 }

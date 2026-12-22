@@ -20,32 +20,20 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center"
-        android:padding="8dp">
-
-        <ImageButton
-            android:id="@+id/btn_prev_month"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_media_previous"
-            android:background="?attr/selectableItemBackgroundBorderless" />
-
-        <TextView
-            android:id="@+id/tv_month_year"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tháng 5/2026"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:paddingHorizontal="16dp" />
-
-        <ImageButton
-            android:id="@+id/btn_next_month"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_media_next"
-            android:background="?attr/selectableItemBackgroundBorderless" />
+        android:orientation="horizontal">
+        <ImageButton android:id="@+id/btn_prev_month"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kỳ trước" android:src="@drawable/ic_chevron_left" />
+        <TextView android:id="@+id/tv_month_year"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minWidth="180dp" android:gravity="center"
+            android:textAppearance="@style/TextAppearance.MoneyMate.Section" />
+        <ImageButton android:id="@+id/btn_next_month"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kỳ sau" android:src="@drawable/ic_chevron_right" />
     </LinearLayout>
 
     <!-- Total budget summary -->
@@ -100,23 +88,30 @@
                     android:textColor="@color/color_expense" />
             </LinearLayout>
 
-            <ProgressBar
+            <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/progress_total"
-                style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="8dp"
+                android:layout_height="wrap_content"
+            app:trackThickness="8dp"
+            app:trackCornerRadius="4dp"
+            app:indicatorTrackGapSize="0dp"
+            app:trackStopIndicatorSize="0dp"
+            app:trackColor="@color/color_surface_variant"
                 android:layout_marginTop="8dp"
                 android:progress="0"
-                android:max="100"
-                android:progressTint="@color/color_primary" />
+                android:max="100" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_budgets"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:padding="8dp"
         android:paddingBottom="88dp"
         android:clipToPadding="false" />
@@ -128,6 +123,6 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:contentDescription="Thêm ngân sách"
-        app:srcCompat="@android:drawable/ic_input_add" />
-
+        app:srcCompat="@drawable/ic_add" />
+    </FrameLayout>
 </LinearLayout>

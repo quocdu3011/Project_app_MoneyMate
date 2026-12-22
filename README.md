@@ -6,14 +6,16 @@
 
 ## Tính năng
 
-- **Giao dịch** — Thêm, sửa, xóa thu/chi/chuyển khoản
-- **Tài khoản/Ví** — Quản lý nhiều ví (tiền mặt, ngân hàng, ví điện tử)
-- **Danh mục** — 19 danh mục mặc định, hỗ trợ tùy chỉnh
-- **Ngân sách** — Đặt hạn mức chi tiêu theo tháng, cảnh báo khi vượt 80%/100%
-- **Báo cáo** — Biểu đồ tròn và cột theo tháng/năm
-- **Giao dịch định kỳ** — Tự động tạo giao dịch lặp lại (ngày/tuần/tháng/năm)
-- **Bảo mật** — Khóa ứng dụng bằng PIN hoặc vân tay/Face ID
-- **Giao diện** — Material Design 3, hỗ trợ Dark/Light mode
+- **Giao dịch**: thêm, sửa, xóa thu/chi/chuyển khoản; tìm kiếm không dấu, lọc theo loại
+- **Tài khoản/Ví**: quản lý nhiều ví, số dư luôn khớp với lịch sử giao dịch
+- **Danh mục**: 19 danh mục mặc định, tùy chỉnh tên, biểu tượng và màu
+- **Ngân sách**: hạn mức theo tháng, cảnh báo khi chạm 80% và 100%
+- **Báo cáo**: theo tuần/tháng/năm/tùy chọn, so với kỳ trước, nhận xét, dự báo, xuất CSV
+- **Giao dịch định kỳ**: lặp theo ngày/tuần/tháng/năm, tự ghi bù kỳ bị lỡ
+- **Mục tiêu tiết kiệm**: theo dõi tiến độ và số tiền cần để dành mỗi tháng
+- **Bảo mật**: khóa bằng PIN, vân tay hoặc khuôn mặt
+- **Sao lưu**: sao lưu và khôi phục toàn bộ dữ liệu qua tệp
+- **Giao diện**: Material Design 3, sáng và tối
 
 ---
 
@@ -88,6 +90,7 @@ File → Sync Project with Gradle Files
 | `transactions` | Giao dịch thu/chi/chuyển khoản |
 | `budgets` | Ngân sách theo tháng |
 | `recurring_transactions` | Giao dịch định kỳ |
+| `goals` | Mục tiêu tiết kiệm |
 
 ---
 
@@ -108,6 +111,7 @@ File → Sync Project with Gradle Files
 
 ## Tài liệu
 
+- [Báo cáo rà soát và nâng cấp 2.0](BAO_CAO_NANG_CAP.md)
 - [Thiết kế hệ thống](THIET_KE_HE_THONG.md) — Kiến trúc, ERD, wireframes, tech stack đầy đủ
 
 ---

@@ -1,9 +1,12 @@
 package com.example.moneymate.data.repository;
 
 import com.example.moneymate.data.local.database.dao.TransactionDao;
+import com.example.moneymate.data.local.database.entity.TransactionEntity;
 import com.example.moneymate.data.mapper.TransactionMapper;
+import com.example.moneymate.domain.model.AccountTotal;
+import com.example.moneymate.domain.model.CategoryTotal;
+import com.example.moneymate.domain.model.DailyTotal;
 import com.example.moneymate.domain.model.Transaction;
-import com.example.moneymate.domain.model.enums.TransactionType;
 import com.example.moneymate.domain.repository.TransactionRepository;
 
 import java.util.List;
@@ -23,34 +26,23 @@ public class TransactionRepositoryImpl implements TransactionRepository {
         this.transactionDao = transactionDao;
     }
 
+    private static List<Transaction> toDomain(List<TransactionEntity> entities) {
+        return entities.stream().map(TransactionMapper::toDomain).collect(Collectors.toList());
+    }
+
     @Override
     public Flowable<List<Transaction>> getAllTransactions() {
-        return transactionDao.getAllTransactions()
-                .map(entities -> entities.stream().map(TransactionMapper::toDomain).collect(Collectors.toList()));
+        return transactionDao.getAllTransactions().map(TransactionRepositoryImpl::toDomain);
     }
 
     @Override
-    public Flowable<List<Transaction>> getTransactionsByDateRange(long startDate, long endDate) {
-        return transactionDao.getTransactionsByDateRange(startDate, endDate)
-                .map(entities -> entities.stream().map(TransactionMapper::toDomain).collect(Collectors.toList()));
+    public Flowable<List<Transaction>> getRecentTransactions(int limit) {
+        return transactionDao.getRecentTransactions(limit).map(TransactionRepositoryImpl::toDomain);
     }
 
     @Override
-    public Flowable<List<Transaction>> getTransactionsByAccount(long accountId) {
-        return transactionDao.getTransactionsByAccount(accountId)
-                .map(entities -> entities.stream().map(TransactionMapper::toDomain).collect(Collectors.toList()));
-    }
-
-    @Override
-    public Flowable<List<Transaction>> getTransactionsByCategory(long categoryId) {
-        return transactionDao.getTransactionsByCategory(categoryId)
-                .map(entities -> entities.stream().map(TransactionMapper::toDomain).collect(Collectors.toList()));
-    }
-
-    @Override
-    public Flowable<List<Transaction>> getTransactionsByType(TransactionType type) {
-        return transactionDao.getTransactionsByType(type)
-                .map(entities -> entities.stream().map(TransactionMapper::toDomain).collect(Collectors.toList()));
+    public Single<List<Transaction>> getTransactionsByDateRange(long start, long end) {
+        return transactionDao.getTransactionsByDateRange(start, end).map(TransactionRepositoryImpl::toDomain);
     }
 
     @Override
@@ -59,28 +51,37 @@ public class TransactionRepositoryImpl implements TransactionRepository {
     }
 
     @Override
-    public Single<List<Transaction>> searchTransactions(String query) {
-        return transactionDao.searchTransactions(query)
-                .map(entities -> entities.stream().map(TransactionMapper::toDomain).collect(Collectors.toList()));
+    public Flowable<List<CategoryTotal>> getCategoryTotals(long start, long end) {
+        return transactionDao.getCategoryTotals(start, end);
+    }
+
+    @Override
+    public Flowable<List<DailyTotal>> getDailyTotals(long start, long end) {
+        return transactionDao.getDailyTotals(start, end);
+    }
+
+    @Override
+    public Flowable<List<AccountTotal>> getExpenseByAccount(long start, long end) {
+        return transactionDao.getExpenseByAccount(start, end);
+    }
+
+    @Override
+    public Flowable<List<Transaction>> getTopExpenses(long start, long end, int limit) {
+        return transactionDao.getTopExpenses(start, end, limit).map(TransactionRepositoryImpl::toDomain);
     }
 
     @Override
     public Single<Long> insert(Transaction transaction) {
-        return transactionDao.insert(TransactionMapper.toEntity(transaction));
+        return Single.fromCallable(() -> transactionDao.insertAndApply(TransactionMapper.toEntity(transaction)));
     }
 
     @Override
     public Completable update(Transaction transaction) {
-        return transactionDao.update(TransactionMapper.toEntity(transaction));
+        return Completable.fromAction(() -> transactionDao.updateAndApply(TransactionMapper.toEntity(transaction)));
     }
 
     @Override
     public Completable delete(Transaction transaction) {
-        return transactionDao.delete(TransactionMapper.toEntity(transaction));
-    }
-
-    @Override
-    public Single<Double> getTotalByTypeAndDateRange(TransactionType type, long startDate, long endDate) {
-        return transactionDao.getTotalByTypeAndDateRange(type, startDate, endDate);
+        return Completable.fromAction(() -> transactionDao.deleteAndRevert(transaction.getId()));
     }
 }
