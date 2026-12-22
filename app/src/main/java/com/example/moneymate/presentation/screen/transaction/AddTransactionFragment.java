@@ -53,6 +53,8 @@ public class AddTransactionFragment extends Fragment {
     private Frequency repeat = null;
     private long editingId = 0;
     private Transaction pendingEdit = null; // chờ danh mục và ví tải xong mới điền vào form
+    private Bundle savedForm = null;       // chờ như pendingEdit, dùng khi màn hình được tạo lại
+    private boolean formReady = false;     // form đã có dữ liệu, không được điền đè
     private List<Account> accountList = new ArrayList<>();
     private List<Category> allCategories = new ArrayList<>();
     private long selectedDate = System.currentTimeMillis();
@@ -78,6 +80,11 @@ public class AddTransactionFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(TransactionViewModel.class);
 
+        if (getArguments() != null) editingId = getArguments().getLong("transactionId", 0);
+        if (savedInstanceState != null && savedInstanceState.containsKey("type")) {
+            savedForm = new Bundle(savedInstanceState);
+        }
+
         setupCategoryGrid();
         setupTabs();
         setupCalculator();
@@ -90,8 +97,7 @@ public class AddTransactionFragment extends Fragment {
         updateDateLabel();
         updateSelectorLabels();
 
-        if (getArguments() != null && getArguments().containsKey("transactionId")) {
-            editingId = getArguments().getLong("transactionId");
+        if (editingId != 0) {
             binding.tvScreenTitle.setText("Sửa giao dịch");
             binding.btnRepeat.setVisibility(View.GONE);
             viewModel.loadTransaction(editingId);
@@ -360,22 +366,23 @@ public class AddTransactionFragment extends Fragment {
     }
 
     /** Điền form khi sửa, chỉ chạy một lần khi giao dịch, ví và danh mục đều đã tải. */
-    private void fillPendingEdit() {
-        if (pendingEdit == null || accountList.isEmpty() || allCategories.isEmpty()) return;
-        Transaction t = pendingEdit;
-        pendingEdit = null;
+    private void fillForm() {
+        if (accountList.isEmpty() || allCategories.isEmpty()) return;
+        if (savedForm != null) {
+            Bundle b = savedForm;
+            savedForm = null;
+            restoreForm(b);
+        } else if (pendingEdit != null) {
+            Transaction t = pendingEdit;
+            pendingEdit = null;
+            fillFrom(t);
+        }
+    }
+
+    private void fillFrom(Transaction t) {
+        formReady = true;
         selectTab(t.getType());
-        for (Category c : allCategories) {
-            if (c.getId() == t.getCategoryId()) {
-                selectedCategory = c;
-                categoryAdapter.setSelectedCategory(c.getId());
-            }
-        }
-        selectedToAccount = null;
-        for (Account a : accountList) {
-            if (a.getId() == t.getAccountId()) selectedAccount = a;
-            if (t.getToAccountId() != null && a.getId() == t.getToAccountId()) selectedToAccount = a;
-        }
+        selectByIds(t.getCategoryId(), t.getAccountId(), t.getToAccountId() == null ? 0 : t.getToAccountId());
         selectedDate = t.getDate();
         displayValue = formatNumber(t.getAmount());
         isNewInput = false;
@@ -384,6 +391,58 @@ public class AddTransactionFragment extends Fragment {
         updateDateLabel();
         updateSelectorLabels();
         showBottomPanel();
+    }
+
+    private void restoreForm(Bundle b) {
+        formReady = true;
+        selectTab(TransactionType.valueOf(b.getString("type")));
+        selectByIds(b.getLong("category"), b.getLong("account"), b.getLong("toAccount"));
+        String savedRepeat = b.getString("repeat");
+        repeat = savedRepeat == null ? null : Frequency.valueOf(savedRepeat);
+        selectedDate = b.getLong("date");
+        displayValue = b.getString("display");
+        pendingValue = b.getDouble("pendingValue");
+        pendingOperator = b.getString("operator");
+        isNewInput = b.getBoolean("newInput");
+        updateDisplay();
+        updateDateLabel();
+        updateSelectorLabels();
+        if (selectedCategory != null) showBottomPanel();
+    }
+
+    // Ghi chú không cần lưu ở đây vì EditText tự khôi phục.
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        if (savedForm != null) { // bị tạo lại lần nữa trước khi kịp điền
+            out.putAll(savedForm);
+            return;
+        }
+        if (editingId != 0 && !formReady) return;
+        out.putString("type", selectedType.name());
+        out.putLong("category", selectedCategory == null ? 0 : selectedCategory.getId());
+        out.putLong("account", selectedAccount == null ? 0 : selectedAccount.getId());
+        out.putLong("toAccount", selectedToAccount == null ? 0 : selectedToAccount.getId());
+        out.putString("repeat", repeat == null ? null : repeat.name());
+        out.putLong("date", selectedDate);
+        out.putString("display", displayValue);
+        out.putDouble("pendingValue", pendingValue);
+        out.putString("operator", pendingOperator);
+        out.putBoolean("newInput", isNewInput);
+    }
+
+    private void selectByIds(long categoryId, long accountId, long toAccountId) {
+        for (Category c : allCategories) {
+            if (c.getId() == categoryId) {
+                selectedCategory = c;
+                categoryAdapter.setSelectedCategory(categoryId);
+            }
+        }
+        selectedToAccount = null;
+        for (Account a : accountList) {
+            if (a.getId() == accountId) selectedAccount = a;
+            if (a.getId() == toAccountId) selectedToAccount = a;
+        }
     }
 
     // ── Save ───────────────────────────────────────────────────────────────────
@@ -442,7 +501,7 @@ public class AddTransactionFragment extends Fragment {
         viewModel.getCategories().observe(getViewLifecycleOwner(), categories -> {
             allCategories = categories != null ? categories : new ArrayList<>();
             filterCategories();
-            fillPendingEdit();
+            fillForm();
         });
 
         viewModel.getAccounts().observe(getViewLifecycleOwner(), accounts -> {
@@ -452,12 +511,12 @@ public class AddTransactionFragment extends Fragment {
                 selectedAccount = accountList.get(0);
                 updateSelectorLabels();
             }
-            fillPendingEdit();
+            fillForm();
         });
 
         viewModel.getSelectedTransaction().observe(getViewLifecycleOwner(), t -> {
-            pendingEdit = t;
-            fillPendingEdit();
+            if (!formReady && savedForm == null) pendingEdit = t;
+            fillForm();
         });
 
         viewModel.getDone().observe(getViewLifecycleOwner(), message -> {

@@ -78,8 +78,12 @@ public class SettingsViewModel extends ViewModel {
         pinSaved.setValue(true);
     }
 
-    public boolean hasPin() {
-        return userPreferences.hasPin();
+    public String checkPin(String pin) {
+        return userPreferences.checkPin(pin);
+    }
+
+    public boolean isLockActive() {
+        return userPreferences.isLockActive();
     }
 
     public void onPinSavedHandled() { pinSaved.setValue(false); }

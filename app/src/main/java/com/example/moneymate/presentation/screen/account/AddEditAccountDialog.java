@@ -64,6 +64,8 @@ public class AddEditAccountDialog extends DialogFragment {
                 requireContext(), android.R.layout.simple_spinner_dropdown_item, Arrays.stream(TYPES).map(t -> t.label).toArray(String[]::new)));
 
         editing = findEditing();
+        // Tiến trình bị khởi tạo lại, dữ liệu chưa tải: đóng lại để không lưu nhầm thành mục mới.
+        if (editing == null && requireArguments().getLong("id") != 0) dismiss();
         if (editing != null) {
             binding.tvDialogTitle.setText("Sửa tài khoản");
             binding.etAccountName.setText(editing.getName());

@@ -17,7 +17,7 @@ import io.reactivex.rxjava3.core.Single;
 
 @Dao
 public interface CategoryDao {
-    @Query("SELECT * FROM categories ORDER BY name ASC")
+    @Query("SELECT * FROM categories")
     Flowable<List<CategoryEntity>> getAllCategories();
 
     @Query("SELECT * FROM categories WHERE id = :id")

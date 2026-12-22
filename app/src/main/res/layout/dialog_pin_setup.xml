@@ -9,6 +9,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:id="@+id/tv_pin_title"
         android:text="Đặt mã PIN"
         android:textSize="18sp"
         android:textStyle="bold"
@@ -17,15 +18,34 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:id="@+id/tv_pin_hint"
         android:text="Nhập mã PIN 4-6 chữ số để bảo vệ ứng dụng"
         android:textColor="@color/color_on_surface_secondary"
         android:textSize="13sp"
         android:layout_marginBottom="16dp" />
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/til_old_pin"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Mã PIN"
+        android:hint="Mã PIN hiện tại"
+        android:layout_marginBottom="12dp"
+        app:passwordToggleEnabled="true"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/et_old_pin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="numberPassword"
+            android:maxLength="6" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/til_pin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Mã PIN mới"
         android:layout_marginBottom="12dp"
         app:passwordToggleEnabled="true"
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
@@ -38,6 +58,7 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/til_pin_confirm"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Xác nhận mã PIN"

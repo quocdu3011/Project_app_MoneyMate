@@ -72,6 +72,8 @@ public class AddEditCategoryDialog extends DialogFragment {
         binding.spinnerCategoryIcon.setAdapter(new ArrayAdapter<>(requireContext(),
                 android.R.layout.simple_spinner_dropdown_item, new ArrayList<>(CategoryIcons.EMOJI.values())));
         editing = findEditing();
+        // Tiến trình bị khởi tạo lại, dữ liệu chưa tải: đóng lại để không lưu nhầm thành mục mới.
+        if (editing == null && requireArguments().getLong("id") != 0) dismiss();
         String type = editing != null ? editing.getType().name() : requireArguments().getString("type");
         binding.rgCategoryType.check(TransactionType.INCOME.name().equals(type)
                 ? binding.rbIncome.getId() : binding.rbExpense.getId());

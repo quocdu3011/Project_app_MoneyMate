@@ -36,6 +36,11 @@ public class BudgetRepositoryImpl implements BudgetRepository {
     }
 
     @Override
+    public Completable copyLatestTo(int month, int year, int since) {
+        return budgetDao.copyLatestTo(month, year, since, DateUtils.now());
+    }
+
+    @Override
     public Completable delete(Budget budget) {
         return budgetDao.delete(BudgetMapper.toEntity(budget));
     }

@@ -4,7 +4,9 @@ import com.example.moneymate.data.local.database.dao.AccountDao;
 import com.example.moneymate.data.mapper.AccountMapper;
 import com.example.moneymate.domain.model.Account;
 import com.example.moneymate.domain.repository.AccountRepository;
+import com.example.moneymate.util.VietnameseOrder;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -25,7 +27,9 @@ public class AccountRepositoryImpl implements AccountRepository {
     @Override
     public Flowable<List<Account>> getAllAccounts() {
         return accountDao.getAllAccounts()
-                .map(entities -> entities.stream().map(AccountMapper::toDomain).collect(Collectors.toList()));
+                .map(entities -> entities.stream().map(AccountMapper::toDomain)
+                        .sorted(Comparator.comparing(Account::isDefault).reversed()
+                                .thenComparing(VietnameseOrder.by(Account::getName))).collect(Collectors.toList()));
     }
 
     @Override

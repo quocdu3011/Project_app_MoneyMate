@@ -27,6 +27,14 @@ public interface BudgetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     Single<Long> insert(BudgetEntity budget);
 
+    /** Chép ngân sách của tháng gần nhất trước đó sang tháng chưa có ngân sách nào. since, month đều là năm * 12 + tháng. */
+    @Query("INSERT OR IGNORE INTO budgets (categoryId, amount, spent, month, year, createdAt) "
+            + "SELECT categoryId, amount, 0, :month, :year, :now FROM budgets "
+            + "WHERE year * 12 + month = (SELECT MAX(year * 12 + month) FROM budgets "
+            + "WHERE year * 12 + month < :year * 12 + :month AND year * 12 + month >= :since) "
+            + "AND NOT EXISTS (SELECT 1 FROM budgets WHERE month = :month AND year = :year)")
+    Completable copyLatestTo(int month, int year, int since, long now);
+
     @Delete
     Completable delete(BudgetEntity budget);
 }

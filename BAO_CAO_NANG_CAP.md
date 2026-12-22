@@ -92,6 +92,20 @@ Dự báo trong tháng = đã chi + mức chi trung vị mỗi ngày × số ng�
 6. Android Gradle Plugin 8.7.0 chưa hỗ trợ chính thức `compileSdk 36`, nên nâng cấp.
 7. Trước khi lên Google Play cần đổi `com.example.moneymate` sang mã ứng dụng riêng và tạo khóa ký.
 
+## 7. Bản 2.1
+
+**Tính năng:** đầu mỗi tháng, ngân sách tháng trước được chép sang nếu tháng mới chưa có ngân sách nào. Chỉ chép một lần mỗi tháng, nên ngân sách đã xóa không tự quay lại.
+
+**Lỗi đã sửa**
+- Số dư lệch từ 1.0: không thể tính lại tự động vì bản cũ không lưu dấu vết. Khi nâng cấp, ứng dụng nhắc người dùng đối chiếu.
+- Hộp thoại sửa ví, ngân sách, danh mục không còn lưu nhầm thành mục mới khi tiến trình bị khởi tạo lại.
+- Đổi hoặc tắt khóa phải nhập PIN hiện tại.
+- Xoay màn hình khi nhập hoặc sửa giao dịch không mất dữ liệu.
+- Danh mục và tài khoản xếp theo bảng chữ cái tiếng Việt.
+- Thời gian chờ khi sai PIN không bỏ qua được bằng cách chỉnh giờ máy.
+- Trang chủ tự chuyển sang tháng mới.
+- Bấm ngân sách đang bị xóa không còn làm văng ứng dụng.
+
 ## Nguồn
 
 - [Money Lover trên App Store](https://apps.apple.com/vn/app/id486312413?l=vi)

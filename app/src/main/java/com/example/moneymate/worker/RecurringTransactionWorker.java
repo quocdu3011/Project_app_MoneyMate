@@ -13,6 +13,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import com.example.moneymate.R;
+import com.example.moneymate.data.BudgetRollover;
 import com.example.moneymate.domain.BudgetAlert;
 import com.example.moneymate.domain.model.Transaction;
 import com.example.moneymate.domain.repository.RecurringTransactionRepository;
@@ -33,16 +34,19 @@ public class RecurringTransactionWorker extends Worker {
 
     private final RecurringTransactionRepository recurringRepo;
     private final BudgetAlert budgetAlert;
+    private final BudgetRollover budgetRollover;
 
     @AssistedInject
     public RecurringTransactionWorker(
             @Assisted @NonNull Context context,
             @Assisted @NonNull WorkerParameters params,
             RecurringTransactionRepository recurringRepo,
-            BudgetAlert budgetAlert) {
+            BudgetAlert budgetAlert,
+            BudgetRollover budgetRollover) {
         super(context, params);
         this.recurringRepo = recurringRepo;
         this.budgetAlert = budgetAlert;
+        this.budgetRollover = budgetRollover;
     }
 
     @NonNull
@@ -50,6 +54,7 @@ public class RecurringTransactionWorker extends Worker {
     public Result doWork() {
         List<Transaction> created;
         try {
+            budgetRollover.run(LocalDate.now()).blockingAwait();
             created = recurringRepo.processDue(DateUtils.endOfDay(LocalDate.now())).blockingGet();
         } catch (Exception e) {
             return Result.retry();

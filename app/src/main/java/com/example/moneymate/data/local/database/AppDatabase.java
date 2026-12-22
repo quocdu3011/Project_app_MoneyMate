@@ -1,6 +1,7 @@
 package com.example.moneymate.data.local.database;
 
 import android.content.Context;
+import android.database.Cursor;
 
 import androidx.annotation.NonNull;
 import androidx.room.Database;
@@ -22,6 +23,8 @@ import com.example.moneymate.data.local.database.entity.CategoryEntity;
 import com.example.moneymate.data.local.database.entity.GoalEntity;
 import com.example.moneymate.data.local.database.entity.RecurringTransactionEntity;
 import com.example.moneymate.data.local.database.entity.TransactionEntity;
+import com.example.moneymate.data.local.preferences.UserPreferences;
+import com.example.moneymate.util.Constants;
 
 @Database(
     entities = {
@@ -40,17 +43,27 @@ public abstract class AppDatabase extends RoomDatabase {
     public static final int VERSION = 2;
 
     // v2: ví đích cho chuyển khoản, bảng mục tiêu tiết kiệm.
-    private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
-        @Override
-        public void migrate(@NonNull SupportSQLiteDatabase db) {
-            db.execSQL("ALTER TABLE transactions ADD COLUMN toAccountId INTEGER "
-                    + "REFERENCES accounts(id) ON UPDATE NO ACTION ON DELETE SET NULL");
-            db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_toAccountId ON transactions (toAccountId)");
-            db.execSQL("CREATE TABLE IF NOT EXISTS goals (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "name TEXT, targetAmount REAL NOT NULL, savedAmount REAL NOT NULL, "
-                    + "deadline INTEGER, createdAt INTEGER NOT NULL)");
-        }
-    };
+    private static Migration migration1To2(Context context) {
+        return new Migration(1, 2) {
+            @Override
+            public void migrate(@NonNull SupportSQLiteDatabase db) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN toAccountId INTEGER "
+                        + "REFERENCES accounts(id) ON UPDATE NO ACTION ON DELETE SET NULL");
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_toAccountId ON transactions (toAccountId)");
+                db.execSQL("CREATE TABLE IF NOT EXISTS goals (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                        + "name TEXT, targetAmount REAL NOT NULL, savedAmount REAL NOT NULL, "
+                        + "deadline INTEGER, createdAt INTEGER NOT NULL)");
+                // Bản 1.0 làm lệch số dư khi xóa hoặc chuyển khoản mà không để lại dấu vết để tính lại,
+                // nên chỉ có thể nhắc người dùng đối chiếu.
+                try (Cursor c = db.query("SELECT 1 FROM transactions LIMIT 1")) {
+                    if (c.moveToFirst()) {
+                        context.getSharedPreferences(UserPreferences.PREFS_NAME, Context.MODE_PRIVATE)
+                                .edit().putBoolean(Constants.PREF_CHECK_BALANCES, true).commit();
+                    }
+                }
+            }
+        };
+    }
 
     public abstract AccountDao accountDao();
     public abstract CategoryDao categoryDao();
@@ -61,7 +74,7 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public static AppDatabase create(Context context) {
         return Room.databaseBuilder(context, AppDatabase.class, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(migration1To2(context))
                 .build();
     }
 }

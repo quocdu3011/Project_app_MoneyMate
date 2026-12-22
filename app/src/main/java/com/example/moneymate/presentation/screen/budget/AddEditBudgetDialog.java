@@ -64,6 +64,8 @@ public class AddEditBudgetDialog extends DialogFragment {
         binding.tvBudgetMonth.setText(DateUtils.formatMonthYear(month, year));
 
         editing = findEditing();
+        // Tiến trình bị khởi tạo lại, dữ liệu chưa tải: đóng lại để không lưu nhầm thành mục mới.
+        if (editing == null && requireArguments().getLong("id") != 0) dismiss();
         if (editing != null) {
             binding.tvDialogTitle.setText("Sửa ngân sách");
             binding.etBudgetAmount.setText(AmountInput.toText(editing.getAmount()));

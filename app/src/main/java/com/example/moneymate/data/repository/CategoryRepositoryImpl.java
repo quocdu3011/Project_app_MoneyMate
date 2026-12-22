@@ -4,6 +4,7 @@ import com.example.moneymate.data.local.database.dao.CategoryDao;
 import com.example.moneymate.data.mapper.CategoryMapper;
 import com.example.moneymate.domain.model.Category;
 import com.example.moneymate.domain.repository.CategoryRepository;
+import com.example.moneymate.util.VietnameseOrder;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,7 +26,8 @@ public class CategoryRepositoryImpl implements CategoryRepository {
     @Override
     public Flowable<List<Category>> getAllCategories() {
         return categoryDao.getAllCategories()
-                .map(entities -> entities.stream().map(CategoryMapper::toDomain).collect(Collectors.toList()));
+                .map(entities -> entities.stream().map(CategoryMapper::toDomain)
+                        .sorted(VietnameseOrder.by(Category::getName)).collect(Collectors.toList()));
     }
 
     @Override

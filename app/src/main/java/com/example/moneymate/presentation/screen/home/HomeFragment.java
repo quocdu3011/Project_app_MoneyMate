@@ -19,8 +19,8 @@ import com.example.moneymate.R;
 import com.example.moneymate.databinding.FragmentHomeBinding;
 import com.example.moneymate.presentation.adapter.TransactionAdapter;
 import com.example.moneymate.util.CurrencyFormatter;
-import com.example.moneymate.util.DateUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 
@@ -60,8 +60,8 @@ public class HomeFragment extends Fragment {
         binding.btnSeeAll.setOnClickListener(v -> ((BottomNavigationView) requireActivity()
                 .findViewById(R.id.bottom_navigation)).setSelectedItemId(R.id.transactionListFragment));
 
-        binding.tvMonthLabel.setText(DateUtils.formatMonthYear(
-                DateUtils.getCurrentMonth(), DateUtils.getCurrentYear()));
+        viewModel.getMonthLabel().observe(getViewLifecycleOwner(), binding.tvMonthLabel::setText);
+        viewModel.getBalanceCheck().observe(getViewLifecycleOwner(), needed -> showBalanceCheck());
         viewModel.getBalanceHidden().observe(getViewLifecycleOwner(), hidden -> showAmounts());
         viewModel.getTotalBalance().observe(getViewLifecycleOwner(), v -> showAmounts());
         viewModel.getMonthlyIncome().observe(getViewLifecycleOwner(), v -> showAmounts());
@@ -73,6 +73,28 @@ public class HomeFragment extends Fragment {
         viewModel.getCategories().observe(getViewLifecycleOwner(), adapter::setCategories);
         viewModel.getError().observe(getViewLifecycleOwner(), message ->
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        viewModel.refreshMonth();
+    }
+
+    private void showBalanceCheck() {
+        if (!viewModel.needsBalanceCheck()) return;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Kiểm tra lại số dư")
+                .setMessage("Phiên bản cũ có thể tính lệch số dư khi bạn xóa giao dịch hoặc chuyển khoản. "
+                        + "Hãy đối chiếu từng tài khoản và sửa lại nếu cần.\n\n"
+                        + "Với giao dịch chuyển khoản cũ, bạn có thể mở ra, chọn Sửa và thêm ví nhận.")
+                .setCancelable(false)
+                .setPositiveButton("Xem tài khoản", (d, w) -> {
+                    viewModel.onBalanceChecked();
+                    Navigation.findNavController(requireView()).navigate(R.id.accountFragment);
+                })
+                .setNegativeButton("Đã hiểu", (d, w) -> viewModel.onBalanceChecked())
+                .show();
     }
 
     private void openOnClick(View button, int destination) {

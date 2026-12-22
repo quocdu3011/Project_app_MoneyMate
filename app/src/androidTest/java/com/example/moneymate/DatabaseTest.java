@@ -10,10 +10,13 @@ import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.example.moneymate.data.BudgetRollover;
 import com.example.moneymate.data.local.database.AppDatabase;
 import com.example.moneymate.data.local.database.entity.AccountEntity;
 import com.example.moneymate.data.local.database.entity.CategoryEntity;
+import com.example.moneymate.data.local.preferences.UserPreferences;
 import com.example.moneymate.data.repository.BudgetRepositoryImpl;
+import com.example.moneymate.data.repository.CategoryRepositoryImpl;
 import com.example.moneymate.data.repository.RecurringTransactionRepositoryImpl;
 import com.example.moneymate.data.repository.TransactionRepositoryImpl;
 import com.example.moneymate.domain.model.Budget;
@@ -130,6 +133,64 @@ public class DatabaseTest {
         b.setYear(2026);
         budgets.insert(b).blockingGet(); // tạo sau khi đã chi vẫn phải tính đủ
         assertEquals(100, budgets.getBudgetsByMonthYear(11, 2026).blockingFirst().get(0).getSpent(), 0);
+    }
+
+    private Budget budget(int month, double amount) {
+        Budget b = new Budget();
+        b.setCategoryId(food);
+        b.setAmount(amount);
+        b.setMonth(month);
+        b.setYear(2026);
+        return b;
+    }
+
+    @Test
+    public void budgetsRollOverOncePerMonth() {
+        BudgetRepositoryImpl budgets = new BudgetRepositoryImpl(db.budgetDao());
+        Context context = ApplicationProvider.getApplicationContext();
+        UserPreferences preferences = new UserPreferences(context);
+        preferences.setBudgetRolledMonth(0);
+        BudgetRollover rollover = new BudgetRollover(budgets, preferences);
+        budgets.insert(budget(9, 300)).blockingGet();
+        budgets.insert(budget(10, 500)).blockingGet();
+        transactions.insert(tx(TransactionType.EXPENSE, 100, LocalDate.of(2026, 10, 5))).blockingGet();
+
+        rollover.run(LocalDate.of(2026, 11, 1)).blockingAwait();
+        Budget november = budgets.getBudgetsByMonthYear(11, 2026).blockingFirst().get(0);
+        assertEquals(500, november.getAmount(), 0); // lấy tháng gần nhất
+        assertEquals(0, november.getSpent(), 0);
+
+        // Đã xóa thì không tự chép lại, kể cả sang tháng sau.
+        budgets.delete(november).blockingAwait();
+        rollover.run(LocalDate.of(2026, 11, 20)).blockingAwait();
+        assertTrue(budgets.getBudgetsByMonthYear(11, 2026).blockingFirst().isEmpty());
+        rollover.run(LocalDate.of(2026, 12, 1)).blockingAwait();
+        assertTrue(budgets.getBudgetsByMonthYear(12, 2026).blockingFirst().isEmpty());
+        preferences.setBudgetRolledMonth(0);
+    }
+
+    @Test
+    public void rolloverKeepsBudgetsAlreadySet() {
+        BudgetRepositoryImpl budgets = new BudgetRepositoryImpl(db.budgetDao());
+        budgets.insert(budget(11, 500)).blockingGet();
+        budgets.insert(budget(12, 900)).blockingGet();
+        budgets.copyLatestTo(12, 2026, 0).blockingAwait();
+        assertEquals(1, budgets.getBudgetsByMonthYear(12, 2026).blockingFirst().size());
+        assertEquals(900, budgets.getBudgetsByMonthYear(12, 2026).blockingFirst().get(0).getAmount(), 0);
+    }
+
+    @Test
+    public void namesSortInVietnameseOrder() {
+        for (String name : new String[]{"Đầu tư", "Zoo", "Di chuyển"}) {
+            CategoryEntity c = new CategoryEntity();
+            c.setName(name);
+            c.setType(TransactionType.EXPENSE);
+            db.categoryDao().insert(c).blockingGet();
+        }
+        StringBuilder names = new StringBuilder();
+        new CategoryRepositoryImpl(db.categoryDao()).getAllCategories().blockingFirst()
+                .forEach(c -> names.append(c.getName()).append(','));
+        assertEquals("Ăn uống,Di chuyển,Đầu tư,Zoo,", names.toString());
     }
 
     @Test

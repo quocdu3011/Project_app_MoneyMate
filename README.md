@@ -9,7 +9,7 @@
 - **Giao dịch**: thêm, sửa, xóa thu/chi/chuyển khoản; tìm kiếm không dấu, lọc theo loại
 - **Tài khoản/Ví**: quản lý nhiều ví, số dư luôn khớp với lịch sử giao dịch
 - **Danh mục**: 19 danh mục mặc định, tùy chỉnh tên, biểu tượng và màu
-- **Ngân sách**: hạn mức theo tháng, cảnh báo khi chạm 80% và 100%
+- **Ngân sách**: hạn mức theo tháng, cảnh báo khi chạm 80% và 100%, tự chép sang tháng mới
 - **Báo cáo**: theo tuần/tháng/năm/tùy chọn, so với kỳ trước, nhận xét, dự báo, xuất CSV
 - **Giao dịch định kỳ**: lặp theo ngày/tuần/tháng/năm, tự ghi bù kỳ bị lỡ
 - **Mục tiêu tiết kiệm**: theo dõi tiến độ và số tiền cần để dành mỗi tháng

@@ -9,6 +9,8 @@ public class Constants {
     public static final String PREF_BIOMETRIC_ENABLED = "biometric_enabled";
     public static final String PREF_APP_LOCK_ENABLED = "app_lock_enabled";
     public static final String PREF_BALANCE_HIDDEN = "balance_hidden";
+    public static final String PREF_CHECK_BALANCES = "check_balances";
+    public static final String PREF_BUDGET_ROLLED_MONTH = "budget_rolled_month";
 
     public static final String CURRENCY_VND = "VND";
     public static final String CURRENCY_USD = "USD";

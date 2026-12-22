@@ -70,18 +70,11 @@ public class LockActivity extends AppCompatActivity {
 
     private void tryPin() {
         String pin = String.valueOf(binding.etPin.getText());
-        if (pin.isEmpty()) return; // PBKDF2 trên Android báo lỗi với chuỗi rỗng
+        if (pin.isEmpty()) return; // phím Enter gửi sự kiện hai lần, lần sau ô đã trống
         binding.etPin.setText("");
-        if (showLockout()) return;
-        if (preferences.verifyPin(pin)) unlock();
-        else if (!showLockout()) binding.tilPin.setError("Mã PIN không đúng");
-    }
-
-    private boolean showLockout() {
-        long wait = preferences.getLockedUntil() - System.currentTimeMillis();
-        if (wait <= 0) return false;
-        binding.tilPin.setError("Sai quá nhiều lần. Thử lại sau " + (wait / 1000 + 1) + " giây");
-        return true;
+        String error = preferences.checkPin(pin);
+        if (error == null) unlock();
+        else binding.tilPin.setError(error);
     }
 
     private void unlock() {

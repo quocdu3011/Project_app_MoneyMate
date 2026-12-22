@@ -97,13 +97,10 @@ public class SettingsFragment extends Fragment {
 
         // Nghe thao tác bấm, không nghe đổi trạng thái, vì observe() cũng gọi setChecked().
         binding.switchAppLock.setOnClickListener(v -> {
-            boolean checked = binding.switchAppLock.isChecked();
-            if (checked && !viewModel.hasPin()) {
-                binding.switchAppLock.setChecked(false); // chỉ bật sau khi đặt PIN xong
-                showSetPinDialog();
-            } else {
-                viewModel.setAppLockEnabled(checked);
-            }
+            // Công tắc chỉ đổi sau khi hộp thoại hoàn tất. Bật lại luôn đặt PIN mới, phòng khi đã quên PIN cũ.
+            boolean turnOff = !binding.switchAppLock.isChecked();
+            binding.switchAppLock.setChecked(turnOff);
+            showPinDialog(turnOff && viewModel.isLockActive());
         });
         binding.switchBiometric.setOnClickListener(v -> {
             boolean checked = binding.switchBiometric.isChecked();
@@ -129,7 +126,7 @@ public class SettingsFragment extends Fragment {
             viewModel.setCurrency(currency);
         });
 
-        binding.btnSetPin.setOnClickListener(v -> showSetPinDialog());
+        binding.btnSetPin.setOnClickListener(v -> showPinDialog(false));
         binding.toolbar.setNavigationOnClickListener(v ->
             androidx.navigation.Navigation.findNavController(v).navigateUp());
     }
@@ -141,8 +138,8 @@ public class SettingsFragment extends Fragment {
         Runtime.getRuntime().exit(0);
     }
 
-    private void showSetPinDialog() {
-        new PinSetupDialog().show(getChildFragmentManager(), "PinSetupDialog");
+    private void showPinDialog(boolean turnOff) {
+        PinSetupDialog.create(turnOff).show(getChildFragmentManager(), "PinSetupDialog");
     }
 
     @Override

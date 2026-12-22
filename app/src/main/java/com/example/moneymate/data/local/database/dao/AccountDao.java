@@ -17,7 +17,7 @@ import io.reactivex.rxjava3.core.Single;
 
 @Dao
 public interface AccountDao {
-    @Query("SELECT * FROM accounts ORDER BY isDefault DESC, name ASC")
+    @Query("SELECT * FROM accounts")
     Flowable<List<AccountEntity>> getAllAccounts();
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

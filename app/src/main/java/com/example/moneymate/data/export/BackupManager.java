@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 
 import com.example.moneymate.data.local.database.AppDatabase;
+import com.example.moneymate.data.local.preferences.UserPreferences;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -25,11 +26,14 @@ import io.reactivex.rxjava3.core.Completable;
 public class BackupManager {
     private final Context context;
     private final AppDatabase database;
+    private final UserPreferences preferences;
 
     @Inject
-    public BackupManager(@ApplicationContext Context context, AppDatabase database) {
+    public BackupManager(@ApplicationContext Context context, AppDatabase database,
+                         UserPreferences preferences) {
         this.context = context;
         this.database = database;
+        this.preferences = preferences;
     }
 
     public Completable backup(Uri uri) {
@@ -64,6 +68,7 @@ public class BackupManager {
                 new File(current.getPath() + "-shm").delete();
                 Files.move(incoming.toPath(), current.toPath(),
                         StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                preferences.setBudgetRolledMonth(0); // bản sao lưu có thể chưa có ngân sách tháng này
             } finally {
                 SQLiteDatabase.deleteDatabase(incoming); // xóa cả tệp -wal, -shm, -journal
             }

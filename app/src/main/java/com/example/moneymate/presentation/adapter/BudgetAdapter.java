@@ -58,8 +58,9 @@ public class BudgetAdapter extends ListAdapter<Budget, BudgetAdapter.ViewHolder>
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        holder.bind(getItem(position), categoryMap);
-        holder.itemView.setOnClickListener(v -> listener.onItemClick(getItem(holder.getBindingAdapterPosition())));
+        Budget budget = getItem(position);
+        holder.bind(budget, categoryMap);
+        holder.itemView.setOnClickListener(v -> listener.onItemClick(budget));
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
